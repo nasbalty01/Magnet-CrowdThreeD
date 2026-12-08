@@ -78,16 +78,16 @@ export function createAtlas() {
   for(let i=0;i<25;i++) dots.add(new T.Mesh(dot,path))
   function layout(narrow:boolean, compactLandscape = false) {
     islands.forEach((group,index)=>{
-      const x = narrow ? (index-1)*1.39 : compactLandscape ? (index-1)*3.65 : (index-1)*3.55
-      const z = narrow ? 2.85-index*2.85 : compactLandscape ? .35-index*.55 : 1.57-index*1.75
+      const x = narrow ? (index-1)*1.39 : compactLandscape ? (index-1)*3.75 : (index-1)*3.65
+      const z = narrow ? 2.55-index*2.85 : compactLandscape ? -.25-index*.38 : .95-index*1.45
       group.position.set(x,0,z)
-      group.scale.setScalar(narrow ? .77 : compactLandscape ? .82 : 1)
+      group.scale.setScalar(narrow ? .82 : compactLandscape ? .88 : 1.06)
     })
     dots.children.forEach((mark,index)=>{
       const ratio=index/(dots.children.length-1)
       mark.position.lerpVectors(islands[0].position,islands[2].position,ratio)
       mark.position.y=-.45
-      mark.position.z+=(compactLandscape ? .28 : .51)*Math.sin(ratio*Math.PI*2)
+      mark.position.z+=(compactLandscape ? .22 : .48)*Math.sin(ratio*Math.PI*2)
     })
   }
   return { scene, islands, layout }

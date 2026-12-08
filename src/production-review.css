@@ -50,8 +50,8 @@ dialog:not(.sheet-win,.sheet-home,.sheet-worlds) h2{color:#244b41;text-shadow:0 
 .map-stop-icon svg{width:17px;height:17px}
 .map-stop>span:last-child{display:grid;gap:4px}
 .map-stop small{display:block;font-size:11px;line-height:1.08}
-.atlas-controls .map-stop{width:clamp(106px,32vw,166px);padding:6px 8px;line-height:1.1;min-width:0}
-.atlas-controls .map-stop:disabled{opacity:1;background:linear-gradient(#d4e4d6,#b0cbc6);color:#2f525b;border-color:#ddedda;filter:none}
+.atlas-controls .map-stop{width:auto;min-width:118px;max-width:162px;padding:5px 9px;border-radius:14px;line-height:1.08;font-size:14px;box-shadow:0 3px #17535f,0 6px 12px #0f364466}
+.atlas-controls .map-stop:disabled{opacity:1;background:linear-gradient(#e0ece4,#bfd6d1);color:#2b4f58;border-color:#eef7ee;filter:none}
 .chain.visible{top:max(114px,15dvh);bottom:auto;z-index:6;padding:8px 16px;border-radius:22px;border:2px solid #fff5be;color:#fff2bd;background:#264a41f2;box-shadow:0 3px #17332e,0 7px 14px #183a3166;font-size:clamp(15px,2.4vw,24px);transform:none;text-shadow:0 2px #1c352e;pointer-events:none}
 .toast{top:max(118px,16dvh);bottom:auto;pointer-events:none;z-index:11}
 .slot-remaining{translate:0 46%}
@@ -68,15 +68,28 @@ dialog:not(.sheet-win,.sheet-home,.sheet-worlds) h2{color:#244b41;text-shadow:0 
 .finale-note{background:linear-gradient(90deg,#ffd86b33,#fff2b255,#ffd86b33);border:1px solid #ffe49499;border-radius:14px;padding:4px 12px;font-weight:650}
 .sheet-settings{padding:18px 22px}
 .sheet-settings .setting-list{margin-top:8px}
-.sheet-settings .setting-list label{min-height:35px;font-size:15px}
+.sheet-settings .setting-list label{min-height:38px;font-size:15px}
+.sheet-settings .setting-list input[type=checkbox]{appearance:none;-webkit-appearance:none;width:46px;height:26px;min-height:26px;border-radius:999px;background:#9dbbb4;border:2px solid #f4fff8;box-shadow:inset 0 2px 4px #1d46444a;position:relative;cursor:pointer;transition:background .18s}
+.sheet-settings .setting-list input[type=checkbox]::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:linear-gradient(#fffdf2,#ffe59c);box-shadow:0 2px 3px #1c3d3f66;transition:transform .18s}
+.sheet-settings .setting-list input[type=checkbox]:checked{background:linear-gradient(90deg,#3bb97e,#288e6b)}
+.sheet-settings .setting-list input[type=checkbox]:checked::after{transform:translateX(20px)}
+.sheet-settings .setting-list input[type=range]{appearance:none;-webkit-appearance:none;height:10px;min-height:10px;border-radius:999px;background:linear-gradient(#b5d8cf,#9ac4bb);border:1px solid #f2fff7;box-shadow:inset 0 1px 3px #1b4b4d44}
+.sheet-settings .setting-list input[type=range]::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:linear-gradient(#fff6ba,#ffbf43);border:2px solid #fffdf2;box-shadow:0 2px #915e24,0 3px 6px #183d4155;cursor:pointer}
+.sheet-settings .setting-list select{appearance:none;background:linear-gradient(#f6fff3,#d6efe4);color:#174051;border:2px solid #8ac2b4;border-radius:12px;padding:4px 26px 4px 11px;font-weight:650;box-shadow:0 2px #7ea99f;background-image:linear-gradient(45deg,transparent 50%,#1d535c 50%),linear-gradient(135deg,#1d535c 50%,transparent 50%);background-position:calc(100% - 14px) 52%,calc(100% - 9px) 52%;background-size:5px 5px;background-repeat:no-repeat}
 .sheet-settings .save-status{margin:6px 0 8px}
 .sheet-settings .sheet-buttons{margin-top:8px;gap:7px}
-.sheet-levels{padding:18px 22px}
-.sheet-levels p{margin:4px 0 10px}
+.sheet-levels{padding:16px 20px}
+.sheet-levels p{margin:4px 0 9px}
 .sheet-levels .level-grid{gap:9px}
-.sheet-levels .level-choice{min-height:64px}
-.sheet-levels .level-choice:disabled{background:linear-gradient(150deg,#d8e4d4,#b8c9bc);color:#3b585e;opacity:.88;filter:none;border-color:#eef5e9;box-shadow:0 3px #899e94}
-.sheet-levels .level-choice small{right:5px;top:4px;min-width:16px;height:16px;display:grid;place-items:center;border-radius:999px;background:#ffffffb8;color:#1d4a57;font-size:11px;line-height:1}
+.sheet-levels .level-choice{min-height:74px;padding:5px 4px 4px;border-radius:18px;gap:2px;justify-items:center}
+.sheet-levels .level-choice .formation-preview{width:44px;height:38px;padding:2px;background:radial-gradient(#fffdf4,#f5ecc9);border:1px solid #d9c896;border-radius:10px;box-shadow:inset 0 1px #9c7a4440}
+.sheet-levels .level-choice .level-num{font-size:16px;line-height:1;font-weight:700}
+.sheet-levels .level-choice:disabled{background:linear-gradient(150deg,#d8e4d4,#b8c9bc);color:#3b585e;opacity:.9;filter:none;border-color:#eef5e9;box-shadow:0 3px #899e94}
+.sheet-levels .level-choice:disabled .formation-preview{filter:grayscale(.72) opacity(.68)}
+.sheet-levels .level-choice small{right:5px;top:4px;min-width:16px;height:16px;display:grid;place-items:center;border-radius:999px;background:#ffffffd4;color:#1d4a57;font-size:11px;line-height:1;box-shadow:0 1px #1e424930}
+.spark-preview{animation:spark-float 2.6s ease-in-out infinite}
+@keyframes spark-float{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-3px) scale(1.04)}}
+.sheet-stuck .sheet-emblem{background:radial-gradient(circle,#fff5d6,#ffd8c2 72%);border:2px solid #fff8e6;border-radius:50%;padding:6px;box-shadow:0 4px #b87c6d,0 8px 18px #6637383d}
 @media(max-height:510px) and (min-aspect-ratio:6/5){.chain.visible{top:max(8px,env(safe-area-inset-top));left:50%;right:auto;bottom:auto;translate:-50% 0}.toast{top:max(54px,calc(env(safe-area-inset-top) + 46px))}}
 @media(max-aspect-ratio:1/1){
  .sheet-home[open]{align-items:end;justify-items:center}

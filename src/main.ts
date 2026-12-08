@@ -4,7 +4,7 @@ import './art-review.css'
 import './production-review.css'
 import { Garden } from './scene.ts'
 import { colors, districtOf, levels, names } from './levels.ts'
-import { formationPoint, silhouettes } from './formations.ts'
+import { formationPoint } from './formations.ts'
 import { isLocked, move, outcome, rack, size, solve, start, witness } from './rules.ts'
 import type { State } from './rules.ts'
 import { cosmetics, fresh, readSave, SAVE_KEY } from './save.ts'
@@ -474,7 +474,7 @@ function menu(next: string, district?: typeof districts[number]) {
   if (next === 'levels') {
     const choices = district ? levels.slice(district.start - 1, district.end) : levels
     const completed = choices.filter(item => saved.completed.includes(item.id)).length
-    display('levels', district?.name ?? 'Garden trail', '<p>' + completed + ' / ' + choices.length + ' puzzles complete</p><div class="level-grid">' + choices.map(item => '<button class="level-choice' + (saved.current === item.id ? ' current' : '') + '" style="--paint:' + colors[(item.id - 1) % 4].hex + '" data-level="' + item.id + '" aria-label="Level ' + item.id + ', ' + names[item.id - 1] + (saved.completed.includes(item.id) ? ', complete' : '') + '"' + (item.id > saved.current ? ' disabled' : '') + '><i aria-hidden="true">' + silhouettes[item.id - 1] + '</i>' + item.id + '<small>' + (saved.completed.includes(item.id) ? '✓' : item.id > saved.current ? '·' : '▶') + '</small></button>').join('') + '</div><div class="sheet-buttons inline">' + action('worlds', 'World map') + action('resume', 'Back to puzzle') + '</div>')
+    display('levels', district?.name ?? 'Garden trail', '<p>' + completed + ' / ' + choices.length + ' puzzles complete</p><div class="level-grid">' + choices.map(item => '<button class="level-choice' + (saved.current === item.id ? ' current' : '') + (saved.completed.includes(item.id) ? ' done' : '') + '" style="--paint:' + colors[(item.id - 1) % 4].hex + '" data-level="' + item.id + '" aria-label="Level ' + item.id + ', ' + names[item.id - 1] + (saved.completed.includes(item.id) ? ', complete' : '') + '"' + (item.id > saved.current ? ' disabled' : '') + '>' + nextFormation(item.id) + '<span class="level-num">' + item.id + '</span><small>' + (saved.completed.includes(item.id) ? '✓' : item.id > saved.current ? '·' : '▶') + '</small></button>').join('') + '</div><div class="sheet-buttons inline">' + action('worlds', 'World map') + action('resume', 'Back to puzzle') + '</div>')
   }
   if (next === 'worlds') {
     const stops = districts.map((item, index) => {

@@ -299,7 +299,7 @@ export class Garden {
       this.atlas.layout(aspect < .9, compactLandscape)
       this.atlasButtons.forEach((button,index)=>{
         const landmark=this.atlas!.islands[index].position
-        this.project(button,landmark.x,.15,landmark.z+(aspect<.9?.88:compactLandscape?.86:1.12))
+        this.project(button,landmark.x,.15,landmark.z+(aspect<.9?1.45:compactLandscape?1.42:1.68))
       })
     }
     this.dirty = true
