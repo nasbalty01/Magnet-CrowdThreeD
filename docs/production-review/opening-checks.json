@@ -23,7 +23,7 @@
     {
       "viewport": "768x1024",
       "input": "touch emulation",
-      "intermediate": 2,
+      "intermediate": 1,
       "firstMoveTotal": 30,
       "intermediateWallet": 6,
       "level2Solved": true,

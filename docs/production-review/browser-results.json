@@ -89,15 +89,15 @@
     }
   ],
   "performance": {
-    "playableMs": 1431,
-    "transferBytes": 216050,
-    "rafFps": 33.6,
+    "playableMs": 1332,
+    "transferBytes": 216422,
+    "rafFps": 46.3,
     "maxFrameMs": 67,
-    "heapBytes": 17149575,
+    "heapBytes": 16578009,
     "activePull": {
-      "frames": 67,
-      "elapsedMs": 2366,
-      "maxFrameMs": 69,
+      "frames": 112,
+      "elapsedMs": 2330,
+      "maxFrameMs": 65,
       "before": "0 / 360",
       "after": "20 / 360"
     }

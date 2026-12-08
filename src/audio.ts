@@ -90,10 +90,14 @@ export class Sound {
     if (this.context?.state === 'running') void this.context.suspend().catch(()=>{})
   }
 
-  play(kind: 'tap' | 'pull' | 'chain' | 'win' | 'error' | 'coin' | 'reveal' | 'undo' | 'ui', step = 0) {
+  play(kind: 'tap' | 'pull' | 'chain' | 'win' | 'error' | 'coin' | 'reveal' | 'undo' | 'ui' | 'lock', step = 0) {
     if(kind==='tap') {
       this.voice(356,.13,.22,0,492)
       this.wash(.09,.10,1900,0)
+    }
+    if(kind==='lock') {
+      this.voice(260,.08,.14,0,220)
+      this.voice(210,.10,.11,.085,185)
     }
     if(kind==='coin') {
       const pitch = [784,880,988,1047,1175,1319,1568][Math.min(step,6)]
@@ -112,7 +116,11 @@ export class Sound {
         this.voice(261.63,.79,.09,.035)
         this.wash(.34,.055,2970,.12)
       }
-      const notes=kind==='chain'?[440,554.37,659.25,880]:kind==='reveal'?[392,587,783.99]:[523.25,659.25,783.99,1046.5,1318.5]
+      if (kind === 'chain') {
+        this.wash(.28,.065,2450,.04)
+        this.voice(220,.42,.085,0)
+      }
+      const notes=kind==='chain'?[440,554.37,659.25,880,1108.73]:kind==='reveal'?[392,587,783.99]:[523.25,659.25,783.99,1046.5,1318.5]
       notes.forEach((frequency,i)=>this.voice(frequency,.5,.14,i*.057))
     }
     if(kind==='pull')this.wash(.27,.11,1400)
@@ -140,8 +148,10 @@ export class Sound {
   arrival(color: number, completed: boolean, count: number) {
     if (this.paused) return
     const root = [523.25, 587.33, 659.25, 698.46][color]
-    const pitch = root * [1,1.125,1.25,1.333,1.25,1.125][count%6]
-    this.voice(pitch,.135,.069,0,pitch*.94)
+    const scale = [1, 1.125, 1.25, 1.5, 1.667, 1.875, 2, 1.5]
+    const pitch = root * scale[count % scale.length]
+    const vol = count > 12 ? .054 : .069
+    this.voice(pitch,.135,vol,0,pitch*.95)
     if (completed) {
       this.voice(root*1.5,.27,.14,.025)
       this.voice(root*2,.33,.095,.085)

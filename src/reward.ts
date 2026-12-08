@@ -58,12 +58,13 @@ export class CoinFlight {
         const x2 = to.x+to.width/2, y2 = to.y+to.height/2
         const x = x1+(x2-x1)*t+(index-3)*Math.min(27, innerWidth * .046)*lift
         const y = y1+(y2-y1)*t-(45+index*5)*lift
-        coin.style.transform = 'translate(' + x + 'px,' + y + 'px) translate(-50%,-50%) rotate(' + (index*15+p*160) + 'deg) perspective(110px) rotateY(' + (p*450) + 'deg) scale(' + (.86+lift*.29-p*.44) + ')'
+        const pop = p < .14 ? .65 + (p / .14) * .52 : 1.17 - (p - .14) * .52
+        coin.style.transform = 'translate(' + x + 'px,' + y + 'px) translate(-50%,-50%) rotate(' + (index*15+p*160) + 'deg) perspective(110px) rotateY(' + (p*450) + 'deg) scale(' + (pop + lift * .14) + ')'
       })
       if (count > delivered) {
         delivered = count
         counter.textContent = String(total - amount + Math.round(amount*count/coins.length))
-        counter.parentElement?.animate([{ scale:'1.12' }, { scale:'1' }], { duration:160 })
+        counter.parentElement?.animate([{ scale:'1.14', filter:'brightness(1.22)' }, { scale:'1', filter:'brightness(1)' }], { duration:180 })
         sparkle.style.transform = 'translate(' + (to.left + 4) + 'px,' + (to.bottom - 15) + 'px)'
         sparkle.getAnimations().forEach(motion => motion.cancel())
         sparkle.animate([{ opacity: .9, scale: .4 },{ opacity: .6, scale: 1.15 },{ opacity: 0, scale: 1.45 }], { duration:220, fill: 'forwards' })

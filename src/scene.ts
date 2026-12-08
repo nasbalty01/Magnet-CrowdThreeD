@@ -116,7 +116,7 @@ export class Garden {
     const reflection = reflectionTexture()
     const ball = new T.SphereGeometry(1, this.software ? 10 : 16, this.software ? 7 : 12)
     const head = sculptedHead(this.software)
-    const shell = new T.MeshStandardMaterial({ color: 0xffffff, roughness: .28, metalness: .06, envMap: reflection, envMapIntensity: .42 })
+    const shell = new T.MeshStandardMaterial({ color: 0xffffff, roughness: .22, metalness: .08, envMap: reflection, envMapIntensity: .56 })
     const shadow = contactTexture()
     this.openingScenery = buildGarden(this.world, shadow, true)
     this.scenery = this.openingScenery
@@ -397,6 +397,7 @@ export class Garden {
       this.sun.color.setHex([0xffe2a7,0xffedc2,0xffcce9][nextRegion])
       this.ambient.color.setHex([0xd0f5ff,0x89e8ff,0xc4bfff][nextRegion])
       this.ambient.groundColor.setHex([0x75442e,0x41515b,0x52366d][nextRegion])
+      this.docks.forEach(pad => pad.userData.theme?.(nextRegion))
       this.resize()
     }
     this.people = []

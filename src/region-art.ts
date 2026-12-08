@@ -124,28 +124,49 @@ const socketWell = new T.CylinderGeometry(.58,.61,.09,38)
 const socketRim = new T.TorusGeometry(.617,.055,9,39).rotateX(Math.PI/2)
 const socketLight = new T.SphereGeometry(.065,11,8)
 
+const dockThemes = [
+  { body: 0x2a5a59, well: 0x38766b, disk: 0x27554f, rim: 0xd3a564, energy: 0xabffe1, light: 0x9efcdb },
+  { body: 0x1b5c78, well: 0x26869e, disk: 0x184f69, rim: 0xf0a668, energy: 0x9efeff, light: 0xa7f9ff },
+  { body: 0x4c377e, well: 0x6b4da8, disk: 0x3d2c68, rim: 0xf7cf74, energy: 0xffe7a8, light: 0xffe9a6 },
+]
+
 export function dockingSocket() {
   const pad = new T.Group()
-  const base = new T.Mesh(socketBody,toy(0x2a5a59))
-  const well = new T.Mesh(socketWell,toy(0x38766b))
-  const rim = new T.Mesh(socketRim,new T.MeshStandardMaterial({color:0xd3a564,metalness:.45,roughness:.28}))
-  base.position.y=.023
-  well.position.y=.092
-  rim.position.y=.160
-  pad.add(base,well,rim)
-  const guide = new T.Mesh(new T.RingGeometry(.52,.544,42).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0xabffe1,transparent:true,opacity:.16,depthWrite:false}))
-  guide.position.y=.141
+  const baseMat = new T.MeshStandardMaterial({ color: dockThemes[0].body, roughness: .34, metalness: .06 })
+  const wellMat = new T.MeshStandardMaterial({ color: dockThemes[0].well, roughness: .30, metalness: .08 })
+  const diskMat = new T.MeshStandardMaterial({ color: dockThemes[0].disk, roughness: .36, metalness: .05 })
+  const rimMat = new T.MeshStandardMaterial({ color: dockThemes[0].rim, metalness: .56, roughness: .22 })
+  const energyMat = new T.MeshBasicMaterial({ color: dockThemes[0].energy, transparent: true, opacity: .16, depthWrite: false })
+  const lightMat = new T.MeshBasicMaterial({ color: dockThemes[0].light })
+  const base = new T.Mesh(socketBody, baseMat)
+  const well = new T.Mesh(socketWell, wellMat)
+  const rim = new T.Mesh(socketRim, rimMat)
+  base.position.y = .023
+  well.position.y = .092
+  rim.position.y = .160
+  pad.add(base, well, rim)
+  const guide = new T.Mesh(new T.RingGeometry(.52, .548, 42).rotateX(-Math.PI / 2), energyMat)
+  guide.position.y = .141
   pad.userData.energy = guide
   pad.add(guide)
-  const disk = new T.Mesh(new T.CylinderGeometry(.30,.34,.022,40),toy(0x27554f))
-  disk.position.y=.125
+  const disk = new T.Mesh(new T.CylinderGeometry(.30, .34, .022, 40), diskMat)
+  disk.position.y = .125
   pad.add(disk)
-  for (const x of [-.23,0,.23]) {
-    const light = new T.Mesh(socketLight, new T.MeshBasicMaterial({color:0x9efcdb}))
-    light.position.set(x,.152,.294)
-    light.scale.y=.40
+  for (const x of [-.23, 0, .23]) {
+    const light = new T.Mesh(socketLight, lightMat)
+    light.position.set(x, .152, .294)
+    light.scale.y = .40
     pad.add(light)
   }
-  pad.scale.z=.82
+  pad.userData.theme = (region: number) => {
+    const t = dockThemes[region] ?? dockThemes[0]
+    baseMat.color.setHex(t.body)
+    wellMat.color.setHex(t.well)
+    diskMat.color.setHex(t.disk)
+    rimMat.color.setHex(t.rim)
+    energyMat.color.setHex(t.energy)
+    lightMat.color.setHex(t.light)
+  }
+  pad.scale.z = .82
   return pad
 }

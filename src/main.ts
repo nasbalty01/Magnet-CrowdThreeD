@@ -358,6 +358,8 @@ function choose(id: number) {
     keyCue = keyId
     clearTimeout(keyCueTimer)
     keyCueTimer = window.setTimeout(() => { keyCue = undefined; render() }, 2200)
+    sound.wake()
+    sound.play('lock')
     render()
     notify('Clear the ' + colors[key[0]].name + ' ' + key[1] + ' magnet to unlock this one.')
     return
