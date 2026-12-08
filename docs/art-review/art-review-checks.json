@@ -1,0 +1,141 @@
+{
+  "browser": "158.0.8127.37",
+  "startup": [
+    {
+      "profile": "Desktop, cold local",
+      "readyMs": 2594,
+      "hittableMs": 2658,
+      "transferBytes": 180379,
+      "firstDrawMs": 2594,
+      "acceptedInputMs": 3491,
+      "releaseOverlap": true,
+      "firstPull": {
+        "callbacks": 84,
+        "elapsedMs": 1478,
+        "maxGapMs": 33
+      }
+    },
+    {
+      "profile": "Portrait, cold, 40 ms latency and 5 Mbps",
+      "readyMs": 1293,
+      "hittableMs": 1310,
+      "transferBytes": 180379,
+      "firstDrawMs": 1293,
+      "acceptedInputMs": 1448,
+      "releaseOverlap": false,
+      "firstPull": {
+        "callbacks": 88,
+        "elapsedMs": 1456,
+        "maxGapMs": 17
+      }
+    }
+  ],
+  "queue": [
+    {
+      "viewport": [
+        907,
+        510
+      ],
+      "total": 19,
+      "targets": [
+        {
+          "id": 1,
+          "width": 75,
+          "height": 49,
+          "direct": true
+        },
+        {
+          "id": 0,
+          "width": 75,
+          "height": 49,
+          "direct": true
+        },
+        {
+          "id": 4,
+          "width": 75,
+          "height": 49,
+          "direct": true
+        },
+        {
+          "id": 9,
+          "width": 75,
+          "height": 49,
+          "direct": true
+        },
+        {
+          "id": 10,
+          "width": 75,
+          "height": 49,
+          "direct": true
+        },
+        {
+          "id": 6,
+          "width": 75,
+          "height": 49,
+          "direct": true
+        }
+      ],
+      "after": [
+        0,
+        4,
+        9,
+        10,
+        6,
+        7
+      ]
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "total": 19,
+      "targets": [
+        {
+          "id": 1,
+          "width": 75,
+          "height": 47,
+          "direct": true
+        },
+        {
+          "id": 0,
+          "width": 75,
+          "height": 47,
+          "direct": true
+        },
+        {
+          "id": 4,
+          "width": 75,
+          "height": 47,
+          "direct": true
+        },
+        {
+          "id": 9,
+          "width": 75,
+          "height": 47,
+          "direct": true
+        },
+        {
+          "id": 10,
+          "width": 75,
+          "height": 47,
+          "direct": true
+        },
+        {
+          "id": 6,
+          "width": 75,
+          "height": 47,
+          "direct": true
+        }
+      ],
+      "after": [
+        0,
+        4,
+        9,
+        10,
+        6,
+        7
+      ]
+    }
+  ]
+}

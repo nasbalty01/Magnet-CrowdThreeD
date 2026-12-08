@@ -1,0 +1,42 @@
+{
+  "travelMs": 820,
+  "firstMoveMs": 2255,
+  "evidence": [
+    {
+      "viewport": "1366x768",
+      "input": "mouse",
+      "intermediate": 1,
+      "firstMoveTotal": 30,
+      "intermediateWallet": 6,
+      "level2Solved": true,
+      "walletAfterReload": 80
+    },
+    {
+      "viewport": "390x844",
+      "input": "touch emulation",
+      "intermediate": 1,
+      "firstMoveTotal": 30,
+      "intermediateWallet": 6,
+      "level2Solved": true,
+      "walletAfterReload": 80
+    },
+    {
+      "viewport": "768x1024",
+      "input": "touch emulation",
+      "intermediate": 1,
+      "firstMoveTotal": 30,
+      "intermediateWallet": 6,
+      "level2Solved": true,
+      "walletAfterReload": 80
+    },
+    {
+      "viewport": "844x390",
+      "input": "touch emulation",
+      "intermediate": 1,
+      "firstMoveTotal": 30,
+      "intermediateWallet": 6,
+      "level2Solved": true,
+      "walletAfterReload": 80
+    }
+  ]
+}

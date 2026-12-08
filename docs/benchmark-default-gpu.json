@@ -1,0 +1,34 @@
+{
+  "browser": "158.0.8127.37",
+  "renderer": "ANGLE (Intel, Intel(R) HD Graphics 520 (0x00001916) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "viewport": [
+    1366,
+    768
+  ],
+  "samples": [
+    {
+      "before": "0 / 216",
+      "after": "12 / 216",
+      "elapsedMs": 1754,
+      "frames": 55,
+      "rafFps": 31.4,
+      "maxFrameMs": 831
+    },
+    {
+      "before": "12 / 216",
+      "after": "12 / 216",
+      "elapsedMs": 190,
+      "frames": 11,
+      "rafFps": 57.9,
+      "maxFrameMs": 35
+    },
+    {
+      "before": "12 / 216",
+      "after": "27 / 216",
+      "elapsedMs": 1058,
+      "frames": 62,
+      "rafFps": 58.6,
+      "maxFrameMs": 45
+    }
+  ]
+}

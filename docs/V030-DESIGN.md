@@ -1,0 +1,10 @@
+# Magnet Crowd 3D v0.3 design notes
+
+Audit date: December 8, 2026. The v0.2 source checkpoint, raw levels, and solutions are in pre-v030. The published workspace snapshots and recordings in overhaul remain the comparison baseline.
+
+The baseline had a paged tray, dense opening followed by sparse figures, three destinations with shared geometry, an eight-note repeating soundtrack, and instant wallet publication. The update prioritizes a rules-backed spatial rack, increased crowd density, distinct terrain and props, a longer region-specific soundtrack, delivery-based wallet presentation, and native screenshot and playback review.
+
+[Bus Crowd](https://play.google.com/store/apps/details?gl=US&id=busflow.traffic.puzzle), the [Rollic game catalogue](https://www.rollicgames.com/games), and [Popcore](https://popcore.com/) make queue position and parking capacity legible. [Pixel Trip: Bus Sort](https://play.google.com/store/apps/developer?id=Onki+Games), [Match Factory](https://www.zynga.com/blog/zynga-and-peak-launch-match-factory-creating-3d-puzzle-adventure-fun-on-an-industrial-scale/) and [Toon Blast](https://peak.com/games) informed bounded visual density and separation between scene and HUD. [Royal Match](https://www.youtube.com/watch?v=6hkGLYnGdmQ), [Screw Jam](https://apps.apple.com/us/app/screw-jam/id6471490579), [Color Water Sort](https://apps.apple.com/na/app/color-water-sort-puzzle-games/id1566301002), and [BallJet](https://play.google.com/store/apps/details?hl=en-US&id=com.azsoft.balljet) informed milestone presentation and the distinction between available and blocked pieces. A readable automatic reserve is the resulting design choice. These are listing and footage observations. Independent competitor play and retention testing were outside the evidence gathered here.
+
+[CrazyGames release requirements](https://docs.crazygames.com/requirements/intro/) and [technical requirements](https://docs.crazygames.com/requirements/technical/) inform the unchanged standalone and opt-in SDK build split. Basic Launch is ad-free. Live platform testing requires the authorized portal.
+

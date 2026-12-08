@@ -1,0 +1,666 @@
+import * as T from 'three'
+import { colors, districtOf } from './levels.ts'
+import { buildRegion, dockingSocket } from './region-art.ts'
+import { createAtlas } from './atlas.ts'
+import { attraction, departureTime, dockingTime, glideTime, liftTime } from './attraction.ts'
+import { formationPoint } from './formations.ts'
+import { buildGarden, contactTexture, horseshoe, reflectionTexture, sculptedHead, slab, toy, transferPad } from './garden-art.ts'
+import type { Level, Pull, State } from './rules.ts'
+
+interface Person {
+  lane: number
+  index: number
+  color: number
+  x: number
+  z: number
+  scale: number
+  front: boolean
+  pull?: { at: number; duration: number; slot: number }
+}
+
+interface Choice { id: number; color: number; button: HTMLButtonElement; guide: boolean }
+interface Flight { from: number; depth: number; slot: number; at: number; color: number }
+interface Wave { at: number; slot: number; color: number; complete: boolean; left: number }
+
+const work = new T.Object3D()
+const point = new T.Vector3()
+const palette = colors.map(color => new T.Color(color.hex))
+const shade = palette.map(color => color.clone().multiplyScalar(.77))
+const face = new T.Color('#252c43')
+const shine = new T.Color('#fff9e7')
+const dockX = (slot: number) => (slot - 1) * 1.57
+const TAU = Math.PI * 2
+const smooth = (value: number) => value * value * (3 - 2 * value)
+const eyeWhites = [7, 8, 10, 11, 16, 17]
+
+export class Garden {
+  private renderer: T.WebGLRenderer
+  private world = new T.Scene()
+  private sun = new T.DirectionalLight(0xffe2a7, 2.55)
+  private ambient = new T.HemisphereLight(0xd0f5ff, 0x75442e, 1.25)
+  private scenery: T.Group
+  private openingScenery: T.Group
+  private opening = true
+  private dockZ = 3.24
+  private study?: 'character' | 'magnet'
+  private regions: (T.Group | undefined)[] = []
+  private region = 0
+  private atlas?: ReturnType<typeof createAtlas>
+  private atlasMode = false
+  private atlasButtons: HTMLButtonElement[] = []
+  private camera = new T.OrthographicCamera()
+  private observer: ResizeObserver
+  private people: Person[] = []
+  private pieces: T.InstancedMesh[]
+  private marks: T.InstancedMesh[]
+  private pads = Array.from({ length: 6 }, () => transferPad(true))
+  private docks: T.Group[] = []
+  private trayModels: T.Group[][]
+  private magnetModels: T.Group[][]
+  private hero: T.Group
+  private heroFriends: T.Group
+  private particles: T.InstancedMesh
+  private rings: T.InstancedMesh
+  private ringsMaterial: T.MeshBasicMaterial
+  private waves: Wave[] = []
+  private nextArrival = 0
+  private onArrivals?: (count: number, last: Wave, completed: boolean) => void
+  private entranceAt = 0
+  private docked: (number | null)[] = [null, null, null]
+  private slotLabels: (HTMLElement | null)[] = []
+  private choices: Choice[] = []
+  private selected?: Flight
+  private until = 0
+  private frame = 0
+  private last = 0
+  private delta = 16
+  private sample = 0
+  private ratio = 1
+  private spacing = 1.54
+  private unit = 56
+  private width = 1
+  private height = 1
+  private crowdWidth = 6.42
+  private software: boolean
+  private quality: 'auto' | 'low' | 'high' = 'auto'
+  private dirty = true
+  private suspended = false
+  private firstDraw = true
+  private contextLost = false
+  private home = false
+  private trail = new T.Color('#ffef9b')
+  reduced = false
+  symbols = true
+
+  constructor(private host: HTMLElement, private recover: (lost: boolean) => void, private onFirstPaint: () => void) {
+    this.renderer = new T.WebGLRenderer({ alpha: false, antialias: true, powerPreference: 'high-performance' })
+    this.renderer.outputColorSpace = T.SRGBColorSpace
+    this.renderer.toneMapping = T.ACESFilmicToneMapping
+    this.renderer.toneMappingExposure = .98
+    const gl = this.renderer.getContext()
+    const ext = gl.getExtension('WEBGL_debug_renderer_info')
+    this.software = !!ext && /swiftshader|software|llvmpipe/i.test(String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)))
+    host.append(this.renderer.domElement)
+    this.world.background = new T.Color(0x72dcd4)
+    const key = this.sun
+    key.position.set(-5, 10, 4)
+    const rim = new T.DirectionalLight(0xc0edff, 1.23)
+    rim.position.set(5, 7, -6)
+    this.world.add(this.ambient, key, rim)
+    const reflection = reflectionTexture()
+    const ball = new T.SphereGeometry(1, this.software ? 10 : 16, this.software ? 7 : 12)
+    const head = sculptedHead(this.software)
+    const shell = new T.MeshStandardMaterial({ color: 0xffffff, roughness: .28, metalness: .06, envMap: reflection, envMapIntensity: .42 })
+    const shadow = contactTexture()
+    this.openingScenery = buildGarden(this.world, shadow, true)
+    this.scenery = this.openingScenery
+    const foot = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)
+    const shadowMat = new T.MeshBasicMaterial({ map: shadow, transparent: true, depthWrite: false, opacity: .88 })
+    const featureMaterial = new T.MeshBasicMaterial()
+    this.pieces = [this.batch(foot, shadowMat)]
+    const sole = new T.SphereGeometry(1,16,10)
+    const arm = new T.CapsuleGeometry(.61,.69,5,12)
+    const smileShape = new T.Shape().moveTo(-1,.25).quadraticCurveTo(0,-.12,1,.25).quadraticCurveTo(.83,-.9,0,-1).quadraticCurveTo(-.83,-.9,-1,.25)
+    const smile = new T.ShapeGeometry(smileShape)
+    for (let i = 1; i <= 17; i++) {
+      const geometry = i === 1 ? head : i === 5 || i === 6 ? sole : i === 3 || i === 4 ? arm : i === 9 ? smile : ball
+      this.pieces.push(this.batch(geometry, i < 7 ? shell : featureMaterial))
+    }
+    const marker = new T.MeshBasicMaterial({ color: 0xfff7df, side: T.DoubleSide })
+    const star = new T.Shape()
+    for (let i = 0; i < 10; i++) {
+      const a = i * Math.PI / 5 + Math.PI / 2, r = i % 2 ? .44 : 1
+      if (i) star.lineTo(Math.cos(a) * r, Math.sin(a) * r)
+      else star.moveTo(Math.cos(a) * r, Math.sin(a) * r)
+    }
+    star.closePath()
+    this.marks = [new T.CircleGeometry(1, 16), new T.CircleGeometry(1, 4), new T.ShapeGeometry(star), new T.CircleGeometry(1, 3, Math.PI / 2)].map(geometry => this.batch(geometry, marker))
+    this.particles = this.batch(new T.OctahedronGeometry(1), new T.MeshBasicMaterial(), 78)
+    this.ringsMaterial = new T.MeshBasicMaterial({ side: T.DoubleSide, depthWrite: false, transparent: true, opacity: .64 })
+    this.rings = this.batch(new T.RingGeometry(.89, 1, 42).rotateX(-Math.PI / 2), this.ringsMaterial, 16)
+    const magnet = horseshoe(shadow, reflection)
+    const makeModels = (slots: number) => Array.from({ length: slots }, () => colors.map(color => {
+      const model = magnet(color.hex)
+      model.visible = false
+      this.world.add(model)
+      return model
+    }))
+    this.magnetModels = makeModels(3)
+    this.trayModels = makeModels(6)
+    this.pads.forEach(pad => this.world.add(pad))
+    this.hero = magnet('#f94563')
+    this.hero.visible = false
+    this.world.add(this.hero)
+    this.heroFriends = new T.Group()
+    for (let i = 0; i < 7; i++) {
+      const toy = new T.Group()
+      const material = shell.clone()
+      material.color.copy(palette[i % palette.length])
+      const specs = [[0,.62,0,.26,.265,.24],[0,.32,0,.19,.21,.14],[-.19,.32,0,.073,.15,.07],[.19,.32,0,.073,.15,.07],[-.085,.13,0,.084,.12,.085],[.085,.13,0,.084,.12,.085]]
+      for (const [index, [x,y,z,sx,sy,sz]] of specs.entries()) {
+        const mesh = new T.Mesh(index === 0 ? head : ball, material)
+        mesh.position.set(x,y,z)
+        mesh.scale.set(sx,sy,sz)
+        toy.add(mesh)
+      }
+      for (const side of [-1,1]) {
+        const eyes = new T.Mesh(ball, new T.MeshBasicMaterial({ color: face }))
+        eyes.position.set(side * .083,.64,.218)
+        eyes.scale.set(.042,.053,.025)
+        toy.add(eyes)
+      }
+      toy.position.set((i - 3) * .72, 0, Math.sin(i * 1.1) * .31)
+      this.heroFriends.add(toy)
+    }
+    this.heroFriends.visible = false
+    this.world.add(this.heroFriends)
+    for (let slot = 0; slot < 3; slot++) {
+      const pad = dockingSocket()
+      pad.position.set(dockX(slot), .01, this.dockZ)
+      this.world.add(pad)
+      this.docks.push(pad)
+    }
+    this.observer = new ResizeObserver(() => this.resize())
+    this.observer.observe(host)
+    this.renderer.domElement.addEventListener('webglcontextlost', event => {
+      event.preventDefault()
+      this.contextLost = true
+      this.stop()
+      this.recover(true)
+    })
+    this.renderer.domElement.addEventListener('webglcontextrestored', () => {
+      this.contextLost = false
+      this.resize()
+      this.recover(false)
+      this.resume()
+    })
+    this.resize()
+    this.resume()
+  }
+
+  private batch(g: T.BufferGeometry, m: T.Material, limit = 480) {
+    const mesh = new T.InstancedMesh(g, m, limit)
+    mesh.count = 0
+    mesh.frustumCulled = false
+    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+    this.world.add(mesh)
+    return mesh
+  }
+
+  setQuality(value: 'auto' | 'low' | 'high') {
+    this.quality = value
+    const auto = this.software ? .78 : 1.5
+    this.ratio = Math.min(devicePixelRatio, value === 'low' ? Math.min(auto, .85) : value === 'high' ? 2 : auto)
+    this.resize()
+  }
+
+  setHome(home: boolean) {
+    this.home = home
+    this.dirty = true
+    this.resize()
+  }
+
+  setAtlas(active: boolean, buttons: HTMLButtonElement[] = []) {
+    this.atlasMode = active
+    this.atlasButtons = buttons
+    if (active && !this.atlas) {
+      this.atlas = createAtlas()
+      this.world.add(this.atlas.scene)
+    }
+    if (this.atlas) this.atlas.scene.visible = active
+    this.scenery.visible = !active
+    this.resize()
+  }
+
+  setTrail(color?: string) {
+    this.trail.set(color ?? '#ffef9b')
+    this.dirty = true
+  }
+
+  controls(choices: Choice[], slots: (HTMLElement | null)[]) {
+    this.choices = choices
+    this.slotLabels = slots
+    this.positionControls()
+    this.dirty = true
+  }
+
+  private resize() {
+    const { clientWidth, clientHeight } = this.host
+    if (!clientWidth || !clientHeight) return
+    this.width = clientWidth
+    this.height = clientHeight
+    const aspect = this.width / this.height
+    const fit = this.height < 540 && aspect > 1.25 ? 9.3 : this.opening && aspect >= .83 ? 8.83 : 8.55
+    const view = this.atlasMode ? Math.max(9.2, (aspect < .9 ? 6.1 : 11.7) / aspect) : Math.max(fit, this.crowdWidth / aspect)
+    this.unit = this.height / view
+    this.camera.left = -view * aspect / 2
+    this.camera.right = -this.camera.left
+    this.camera.top = view / 2
+    this.camera.bottom = -this.camera.top
+    this.camera.near = .1
+    this.camera.far = 100
+    const target = this.atlasMode ? 0 : aspect < .83 ? (this.height < 651 ? .73 : 1.55) : .93
+    this.dockZ = this.opening && aspect < 1.18 && this.height > 640 ? 3.54 : 3.24
+    this.docks.forEach((pad, index) => pad.position.set(dockX(index),.01,this.dockZ))
+    this.scenery.scale.x = aspect < .83 ? Math.min(1, view * aspect / 8.55) : this.opening ? Math.min(1.17, 1 + (aspect - .83) * .19) : 1
+    this.camera.position.set(0, 14.8, 12.4 + target)
+    this.camera.lookAt(0, .1, target)
+    if (this.study) {
+      const size = this.study === 'character' ? 1.68 : 2.65
+      this.camera.left = -size * aspect / 2
+      this.camera.right = -this.camera.left
+      this.camera.top = size / 2
+      this.camera.bottom = -this.camera.top
+      this.camera.position.set(0,this.study === 'character' ? 2.3 : 4.4,7)
+      this.camera.lookAt(0,this.study === 'character' ? .50 : .11,0)
+    }
+    this.camera.updateProjectionMatrix()
+    this.camera.updateMatrixWorld()
+    this.renderer.setPixelRatio(this.ratio)
+    this.renderer.setSize(this.width, this.height, false)
+    this.positionControls()
+    if (this.atlasMode && this.atlas) {
+      this.atlas.layout(aspect < .9)
+      this.atlasButtons.forEach((button,index)=>{
+        const landmark=this.atlas!.islands[index].position
+        this.project(button,landmark.x,.15,landmark.z+(aspect<.9?.88:1.12))
+      })
+    }
+    this.dirty = true
+  }
+
+  private project(el: HTMLElement, x: number, y: number, z: number) {
+    point.set(x, y, z).project(this.camera)
+    el.style.setProperty('--x', (point.x * .5 + .5) * this.width + 'px')
+    el.style.setProperty('--y', (.5 - point.y * .5) * this.height + 'px')
+  }
+
+  private columns() {
+    return this.width / this.height > 1.18 ? 6 : 3
+  }
+
+  private trayX(index: number) {
+    const columns = this.columns()
+    const count = Math.min(columns, this.choices.length - Math.floor(index / columns) * columns)
+    return (index % columns - (count - 1) / 2) * this.spacing
+  }
+
+  private trayDepth(index: number) {
+    return this.columns() === 6 ? 5 : (this.opening && this.height > 640 ? 5.75 : 4.53) + Math.floor(index / 3) * Math.max(1.39, 46 / (this.unit * .64))
+  }
+
+  private positionControls() {
+    this.spacing = Math.min(1.58, (this.width / this.unit - 1.44) / Math.max(1, Math.min(this.columns(), this.choices.length) - 1))
+    this.slotLabels.forEach((slot, i) => {
+      if (slot) this.project(slot, dockX(i), .26, this.dockZ)
+    })
+    this.choices.forEach(({ button }, index) => {
+      const x = this.trayX(index)
+      const z = this.trayDepth(index)
+      this.project(button, x, .25, z)
+      const center = point.y
+      point.set(x,.60,z+.39).project(this.camera)
+      button.style.setProperty('--badge-offset', ((center-point.y)*this.height*.5)+'px')
+      button.style.setProperty('--hit', Math.max(44, Math.min(110, this.unit * this.spacing * .86)) + 'px')
+      button.style.setProperty('--hit-y', Math.min(this.columns() === 6 ? 108 : 47, Math.max(44, this.unit * .9)) + 'px')
+    })
+  }
+
+  reveal() {
+    if (this.reduced || this.software && !this.opening) return
+    this.entranceAt = performance.now()
+    this.until = this.entranceAt + 560
+    this.dirty = true
+  }
+
+  showStudy(asset: 'character' | 'magnet') {
+    this.study = asset
+    this.scenery.visible = false
+    this.world.background = new T.Color(0x244b49)
+    const stand = new T.Mesh(slab(2.5,2.22,.79,.19),toy(0x386358))
+    stand.position.y = -.31
+    const trim = new T.Mesh(slab(2.49,2.2,.78,.016,.014),toy(0xd9ac62))
+    trim.position.y = -.084
+    const felt = new T.Mesh(slab(2.45,2.16,.76,.048,.025),toy(0x7fa287))
+    felt.position.y = -.047
+    this.world.add(stand,trim,felt)
+    this.people = asset === 'character' ? [{ lane:0,index:0,color:0,x:0,z:0,scale:1,front:false }] : []
+    this.choices = []
+    this.until = Infinity
+    this.resize()
+  }
+
+  reset(level: Level, state: State, keepEffects = false) {
+    const nextRegion = districtOf(level.id)
+    const opening = level.id <= 2
+    if (nextRegion !== this.region || this.opening !== opening) {
+      this.scenery.visible = false
+      if (!opening) this.regions[nextRegion] ??= nextRegion ? buildRegion(this.world, nextRegion) : buildGarden(this.world, contactTexture())
+      this.scenery = opening ? this.openingScenery : this.regions[nextRegion]!
+      this.scenery.visible = true
+      this.region = nextRegion
+      this.opening = opening
+      this.sun.color.setHex([0xffe2a7,0xffedc2,0xffcce9][nextRegion])
+      this.ambient.color.setHex([0xd0f5ff,0x89e8ff,0xc4bfff][nextRegion])
+      this.ambient.groundColor.setHex([0x75442e,0x41515b,0x52366d][nextRegion])
+      this.resize()
+    }
+    this.people = []
+    this.selected = undefined
+    this.onArrivals = undefined
+    if (!keepEffects) {
+      this.entranceAt = 0
+      this.waves = []
+      this.until = 0
+    }
+    let width = 6.42
+    level.lanes.forEach((lane, column) => lane.forEach((color, index) => {
+      const position = formationPoint(level, column, index)
+      width = Math.max(width, (Math.abs(position.x) + position.scale * .28 + .22) * 2)
+      if (index >= state.heads[column]) this.people.push({
+        lane: column, index, color, front: index === state.heads[column], ...position,
+      })
+    }))
+    if (width !== this.crowdWidth) {
+      this.crowdWidth = width
+      this.resize()
+    }
+    this.docked = state.slots.map(slot => slot ? level.magnets[slot.id][0] : null)
+    this.dirty = true
+  }
+
+  animate(level: Level, state: State, pulls: Pull[], slot: number, magnet: number, onArrivals: (count: number, last: Wave, completed: boolean) => void) {
+    if (this.reduced) {
+      this.reset(level, state)
+      return 0
+    }
+    const now = performance.now()
+    const color = level.magnets[magnet][0]
+    const choice = Math.max(0, this.choices.findIndex(choice => choice.id === magnet))
+    if (this.software && this.quality !== 'high' && !this.opening) {
+      const start = this.choices[choice]?.button.getBoundingClientRect()
+      const end = this.slotLabels[slot]?.getBoundingClientRect()
+      if (!start || !end) { this.reset(level, state); return 0 }
+      const field = document.createElement('span')
+      field.className = 'lightweight-field'
+      field.style.setProperty('--paint', colors[color].hex)
+      this.host.append(field)
+      const x1 = start.x + start.width / 2, y1 = start.y + start.height / 2
+      const x2 = end.x + end.width / 2, y2 = end.y + end.height / 2
+      const motion = field.animate([
+        { transform: 'translate(' + x1 + 'px,' + y1 + 'px) scale(.72)', opacity: .9 },
+        { transform: 'translate(' + (x1+x2)/2 + 'px,' + (Math.min(y1,y2)-22) + 'px) scale(1.25)', opacity: 1, offset: .51 },
+        { transform: 'translate(' + x2 + 'px,' + y2 + 'px) scale(1.9)', opacity: 0 },
+      ], { duration: 340, easing: 'ease-out' })
+      void motion.finished.finally(() => field.remove())
+      return 340
+    }
+    this.selected = { from: this.trayX(choice), depth: this.trayDepth(choice), slot, at: now, color }
+    this.docked[slot] = color
+    this.waves = []
+    this.nextArrival = 0
+    this.onArrivals = onArrivals
+    const plan = attraction(pulls)
+    const people = new Map(this.people.map(person => [person.lane * 512 + person.index, person]))
+    for (const event of plan.events) {
+      const { pull } = event
+      const person = people.get(pull.lane * 512 + pull.person)
+      if (person) person.pull = { at: now + event.start, duration: plan.duration, slot: pull.slot }
+      this.waves.push({ at: now + event.arrive, slot: pull.slot, color: level.magnets[pull.magnet][0], complete: !pull.left, left: pull.left })
+    }
+    this.until = now + plan.end
+    this.dirty = true
+    return plan.end
+  }
+
+  private place(mesh: T.InstancedMesh, id: number, x: number, y: number, z: number, sx: number, sy: number, sz: number, tilting = 0, roll = 0, yaw = 0) {
+    work.position.set(x, y, z)
+    work.scale.set(sx, sy, sz)
+    work.rotation.set(tilting, yaw, roll)
+    work.updateMatrix()
+    mesh.setMatrixAt(id, work.matrix)
+  }
+
+  stop() {
+    this.suspended = true
+    cancelAnimationFrame(this.frame)
+    this.frame = 0
+  }
+
+  resume() {
+    this.suspended = false
+    if (!this.frame && !this.contextLost) this.frame = requestAnimationFrame(this.tick)
+  }
+
+  private tick = (now: number) => {
+    this.frame = 0
+    if (this.suspended || this.contextLost) return
+    this.frame = requestAnimationFrame(this.tick)
+    if (!this.study && !this.dirty && (this.reduced || (this.software || this.quality === 'low') && now >= this.until)) {
+      this.last = 0
+      return
+    }
+    this.dirty = false
+    const dockZ = this.dockZ
+    const water: T.Texture | undefined = this.scenery.userData.water
+    if (water && !this.reduced) water.offset.set(now * .000006, now * .000004)
+    if (this.onArrivals) {
+      const previous = this.nextArrival
+      let completed = false
+      while (this.nextArrival < this.waves.length && this.waves[this.nextArrival].at <= now) {
+        if (this.waves[this.nextArrival++].complete) completed = true
+      }
+      if (this.nextArrival > previous) this.onArrivals(this.nextArrival, this.waves[this.nextArrival - 1], completed)
+    }
+    if (this.last && now - this.last < 100) this.delta = this.delta * .96 + (now - this.last) * .04
+    this.last = now
+    if (++this.sample % 65 === 0 && this.quality === 'auto' && this.delta > 23 && this.ratio > .85) {
+      this.ratio = Math.max(.85, this.ratio - .2)
+      this.resize()
+    }
+    let count = 0
+    let ringCount = 0
+    let particles = 0
+    const markers = [0, 0, 0, 0]
+    for (const person of this.home || this.atlasMode ? [] : this.people) {
+      const age = person.pull ? (now - person.pull.at) / person.pull.duration : -1
+      if (age >= 1) continue
+      const t = smooth(Math.max(0, age))
+      const sway = this.reduced ? 0 : Math.sin(now * .0046 + person.lane * .8 + person.index * .69) * .022
+      const bend = Math.sin(t * Math.PI)
+      const turn = (person.lane % 6 - 2.5) * .22
+      const x = T.MathUtils.lerp(person.x, dockX(person.pull?.slot ?? 1), t) + bend * turn
+      const z = T.MathUtils.lerp(person.z, dockZ, t)
+      const entry = smooth(Math.max(0, (age - .87) / .13))
+      const hop = age > 0 ? Math.abs(Math.sin(age * Math.PI * 5)) * .10 : 0
+      const landing = this.entranceAt ? T.MathUtils.clamp((now - this.entranceAt - Math.min(150, person.index * 13 + person.lane * 12)) / 410, 0, 1) : 1
+      const settle = (1 - landing) ** 2 * .9 + Math.sin(landing * Math.PI * 2) ** 2 * (1 - landing) * .17
+      const jump = bend * .46 + hop * (1 - entry) - entry * .24 + settle
+      const s = person.scale * (1 - entry * .81)
+      const run = age > 0 ? Math.sin(age * Math.PI * 10) * .128 : sway * .23
+      const lean = age > 0 ? bend * .19 : 0
+      const yaw = this.study ? this.studyAngle(now) : person.pull ? Math.atan2(dockX(person.pull.slot) - person.x, dockZ - person.z) * smooth(T.MathUtils.clamp((age + .17) * 4.8, 0, 1)) : sway * 4
+      const sin = Math.sin(yaw)
+      const cos = Math.cos(yaw)
+      const anticipation = age < 0 && age > -.22 ? Math.sin((age + .22) / .22 * Math.PI) * .078 : 0
+      const nod = lean * .24
+      this.place(this.pieces[0], count, x + .025, .094, z + .035, (.70 + bend * .27) * s, 1, (.58 + bend * .16) * s)
+      this.place(this.pieces[1], count, x + sin * lean*.55, jump + .686 * s + sway - anticipation, z + cos * lean*.55, .263 * s, .251 * s, .238 * s, nod, 0, yaw)
+      this.place(this.pieces[2], count, x, jump + .347 * s, z, .200 * s, .225 * s, .176 * s, lean, 0, yaw)
+      this.place(this.pieces[3], count, x - cos * .195 * s + sin * run, jump + .35 * s, z + sin * .195 * s + cos * run, .093 * s, .148 * s, .106 * s, run * 5 - anticipation*2, -.39, yaw)
+      this.place(this.pieces[4], count, x + cos * .195 * s - sin * run, jump + .35 * s, z - sin * .195 * s - cos * run, .093 * s, .148 * s, .106 * s, -run * 5 - anticipation*2, .39, yaw)
+      this.place(this.pieces[5], count, x - cos*.104*s + sin*run, jump + .124*s + Math.max(0,run*.36), z + sin*.104*s + cos*(.049+run), .096 * s, .109 * s, .145 * s, -run * 4, 0, yaw)
+      this.place(this.pieces[6], count, x + cos*.104*s - sin*run, jump + .124*s + Math.max(0,-run*.36), z - sin*.104*s + cos*(.049-run), .096 * s, .109 * s, .145 * s, run * 4, 0, yaw)
+      const faceY = jump + .692 * s + sway - anticipation
+      const faceX = x + sin * (.22 * s + lean*.55)
+      const faceZ = z + cos * (.22 * s + lean*.55)
+      const blink = this.reduced ? 1 : 1 - Math.max(0, 1 - Math.abs((now + person.lane * 173 + person.index * 269) % 3900 - 2200) / 72) * .91
+      for (let eye = 0; eye < 2; eye++) {
+        const side = eye * 2 - 1
+        const ex = faceX + cos * side * .080 * s, ez = faceZ - sin * side * .080 * s
+        this.place(this.pieces[7 + eye],count,ex,faceY,ez,.053*s,.062*s*blink,.034*s,0,0,yaw)
+        this.place(this.pieces[14 + eye],count,ex + sin*.03*s,faceY - .004*s,ez + cos*.03*s,.033*s,.043*s*blink,.022*s,0,0,yaw)
+        this.place(this.pieces[10 + eye],count,ex + (.044*sin-.009*cos)*s,faceY+.017*s*blink,ez+(.044*cos+.009*sin)*s,.014*s,.014*s*blink,.009*s)
+        this.place(this.pieces[16 + eye],count,ex + (.046*sin+.010*cos)*s,faceY-.018*s*blink,ez+(.046*cos-.010*sin)*s,.006*s,.006*s*blink,.006*s)
+      }
+      this.place(this.pieces[9], count, faceX + sin * .024 * s, faceY - .066 * s, faceZ + cos * .024 * s, .053 * s, (.039 + bend*.018) * s, 1, 0, 0, yaw)
+      this.place(this.pieces[12], count, faceX - .146 * s * cos - sin*.02*s, faceY - .057 * s, faceZ + .146 * s * sin - cos*.02*s, .039 * s, .020 * s, .014 * s, 0, 0, yaw)
+      this.place(this.pieces[13], count, faceX + .146 * s * cos - sin*.02*s, faceY - .057 * s, faceZ - .146 * s * sin - cos*.02*s, .039 * s, .020 * s, .014 * s, 0, 0, yaw)
+      for (let part = 1; part < this.pieces.length; part++) {
+        this.pieces[part].setColorAt(count, eyeWhites.includes(part) ? shine : part === 12 || part === 13 ? blush[person.color] : part > 6 ? face : part === 1 ? palette[person.color] : shade[person.color])
+      }
+      if (this.symbols) this.place(this.marks[person.color], markers[person.color]++, x + sin * .149 * s, jump + .369 * s, z + cos * .149 * s, .060 * s, .060 * s, 1, 0, 0, yaw)
+      if (person.front && age < 0 && ringCount < 10) {
+        this.place(this.rings, ringCount, x, .095, z, .365 * s, 1, .315 * s)
+        this.rings.setColorAt(ringCount++, shine)
+      }
+      if (age > .21 && age < .84 && particles < 32) {
+        const previous = smooth(Math.max(0, age - .15))
+        const curl = Math.sin(previous * Math.PI)
+        const trailX = T.MathUtils.lerp(person.x, dockX(person.pull!.slot), previous) + curl * turn
+        const trailZ = T.MathUtils.lerp(person.z, dockZ, previous)
+        this.place(this.particles, particles, trailX, .34 + curl * .94, trailZ, .056, .061, .058)
+        this.particles.setColorAt(particles++, this.trail)
+      }
+      count++
+    }
+    this.pieces.forEach(mesh => this.update(mesh, count))
+    this.marks.forEach((mesh, color) => this.update(mesh, markers[color]))
+    this.hero.visible = this.home || this.study === 'magnet'
+    this.heroFriends.visible = this.home
+    this.docks.forEach((pad,i) => {
+      pad.visible = !this.home && !this.atlasMode && !this.study
+      const active = this.docked[i] !== null
+      pad.userData.energy.material.opacity = active ? (this.reduced ? .76 : .58 + Math.sin(now*.008+i)*.23) : .16
+    })
+    if (this.study === 'magnet') {
+      this.hero.position.set(0,.15,0)
+      this.hero.rotation.set(-.19,this.studyAngle(now),.08)
+      this.hero.scale.setScalar(1.22)
+    }
+    if (this.home) {
+      const narrow = this.width / this.height < 1.02
+      this.hero.position.set(narrow ? 0 : 2.39, .86 + (this.reduced ? 0 : Math.sin(now * .002) * .2), narrow ? .25 : .7)
+      this.hero.rotation.set(-.13, this.reduced ? -.2 : -.35 + Math.sin(now * .0014) * .23, -.13)
+      this.hero.scale.setScalar(narrow ? 2.1 : 2.9)
+      this.heroFriends.position.set(narrow ? 0 : 2.1, .077, narrow ? 2.05 : 2.78)
+      this.heroFriends.scale.setScalar(narrow ? .84 : .94)
+      this.heroFriends.children.forEach((toy, index) => {
+        toy.position.y = this.reduced ? 0 : Math.max(0, Math.sin(now * .004 + index)) * .18
+      })
+    }
+    this.pads.forEach((pad, i) => {
+      const trayZ = this.trayDepth(i)
+      pad.visible = !this.home && !this.atlasMode && i < this.choices.length
+      pad.position.set(this.trayX(i), -.02, trayZ)
+      pad.scale.setScalar(this.spacing < 1.42 ? .87 : .97)
+      this.trayModels[i].forEach((model, color) => {
+        model.visible = pad.visible && this.choices[i]?.color === color
+        if (!model.visible) return
+        const guide = this.choices[i].guide
+        const pulse = guide && !this.reduced ? Math.sin(now * .007) * .055 : 0
+        model.position.set(this.trayX(i), .208 + pulse, trayZ)
+        model.rotation.y = .105 * (i % 2 ? 1 : -1)
+        model.scale.setScalar(this.spacing < 1.42 ? .88 : 1.01)
+        if (guide && ringCount < 13) {
+          const r = .68 + pulse * 2.5
+          this.place(this.rings, ringCount, model.position.x, .23, trayZ, r, 1, r * .79)
+          this.rings.setColorAt(ringCount++, dummyGold)
+        }
+      })
+    })
+    const flight = this.selected
+    if (flight && !this.home && ringCount < 16) {
+      const activation = (now - flight.at - dockingTime + 45) / 310
+      if (activation > 0 && activation < 1) {
+        const r = .44 + activation * .89
+        this.place(this.rings, ringCount, dockX(flight.slot), .238 + activation * .12, dockZ, r, 1, r * .79)
+        this.rings.setColorAt(ringCount++, this.trail)
+      }
+    }
+    for (let slot = 0; slot < 3; slot++) {
+      const completing = this.waves.find(wave => wave.slot === slot && wave.complete)
+      let arrival: Wave | undefined
+      for (const wave of this.waves) if (wave.slot === slot && now >= wave.at) arrival = wave
+      const badge = this.slotLabels[slot]?.querySelector<HTMLElement>('.slot-remaining')
+      if (badge && arrival && flight) {
+        const label = arrival.left ? colors[arrival.color].symbol + ' ' + arrival.left : '✦'
+        if (badge.textContent !== label) badge.textContent = label
+      }
+      const left = completing ? Math.max(0, (now - completing.at) / departureTime) : 0
+      this.magnetModels[slot].forEach((model, color) => {
+        model.visible = !this.home && !this.atlasMode && this.docked[slot] === color && left < 1
+        if (!model.visible) return
+        const age = flight?.slot === slot ? now - flight.at : dockingTime
+        const travel = smooth(T.MathUtils.clamp((age - liftTime) / glideTime, 0, 1))
+        const arch = Math.sin(travel * Math.PI)
+        const lift = smooth(T.MathUtils.clamp(age / liftTime, 0, 1)) * (1 - travel)
+        model.position.set(T.MathUtils.lerp(flight?.from ?? dockX(slot), dockX(slot), travel), .207 + lift * .68 + arch * .3 + left * .77, T.MathUtils.lerp(flight?.depth ?? dockZ, dockZ, travel))
+        model.rotation.set(-arch * .15, -arch * .35 + left * .74, arch * .21)
+        model.scale.setScalar(.98 + arch * .17 + Math.sin(left * Math.PI) * .16 - left * .8)
+      })
+    }
+    for (const wave of this.waves) {
+      const age = now - wave.at
+      if (age < 0 || age > 280) continue
+      const phase = age / 280
+      const expand = .46 + phase * (wave.complete ? 1.02 : .74)
+      if (ringCount < 16 && (wave.complete || age < 70)) {
+        this.place(this.rings, ringCount, dockX(wave.slot), .263 + phase * .12, dockZ, expand, 1, expand * .78)
+        this.rings.setColorAt(ringCount++, palette[wave.color])
+      }
+      for (let i = 0; i < (wave.complete ? 10 : 2) && particles < 78; i++) {
+        const angle = i * 2.4 + wave.at
+        const r = phase * (wave.complete ? 1.36 : .83), s = (1 - phase) * (.081 + .021 * (i % 3))
+        this.place(this.particles, particles, dockX(wave.slot) + Math.cos(angle) * r, .34 + Math.sin(phase * Math.PI) * .84, dockZ + Math.sin(angle) * r, s, s, s, angle)
+        this.particles.setColorAt(particles++, i % 2 ? palette[wave.color] : this.trail)
+      }
+    }
+    this.update(this.rings, ringCount)
+    this.update(this.particles, particles)
+    this.renderer.render(this.world, this.camera)
+    if (this.firstDraw) {
+      this.firstDraw = false
+      performance.mark('magnet-first-3d-frame')
+      this.onFirstPaint()
+    }
+  }
+
+  private update(mesh: T.InstancedMesh, count: number) {
+    mesh.count = count
+    mesh.instanceMatrix.needsUpdate = true
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
+  }
+
+  private studyAngle(now: number) {
+    const angle = this.host.dataset.studyAngle
+    return angle ? Number(angle) : now * .0011
+  }
+}
+
+const dummyGold = new T.Color('#ffef9b')
+const blush = ['#ff9caa','#abd9fa','#ffe292','#e5b4ff'].map(color => new T.Color(color))
+
+
+
+

@@ -1,0 +1,10 @@
+{
+  "runs": 12,
+  "cold": {
+    "approxPlayableMs": 7949,
+    "transferBytes": 155105
+  },
+  "warmedHeapBytes": 5229512,
+  "finalHeapBytes": 5393940,
+  "deltaBytes": 164428
+}

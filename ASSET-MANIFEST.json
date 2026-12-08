@@ -1,0 +1,82 @@
+{
+  "version": "0.3.0",
+  "roots": {
+    "runtime": "src",
+    "public": "public",
+    "references": "design-references",
+    "review": "docs/production-review"
+  },
+  "assets": [
+    {
+      "type": "characters, magnets, sockets, environments and procedural textures",
+      "sources": [
+        "src/scene.ts",
+        "src/garden-art.ts",
+        "src/region-art.ts",
+        "src/atlas.ts"
+      ],
+      "rights": "Project-authored",
+      "runtime": "Generated in Three.js"
+    },
+    {
+      "type": "branding and coin",
+      "sources": [
+        "public/wordmark.svg",
+        "public/magnet.svg",
+        "public/coin-token.svg"
+      ],
+      "rights": "Project-authored"
+    },
+    {
+      "type": "icons and menu UI",
+      "sources": [
+        "src/ui.ts",
+        "src/production-review.css"
+      ],
+      "rights": "Project-authored"
+    },
+    {
+      "type": "home cover and victory trophy",
+      "sources": [
+        "public/garden-cover.webp",
+        "public/victory-trophy.webp"
+      ],
+      "rights": "Project-specific generated artwork",
+      "evidence": "docs/production-review/ASSET-SELECTION-REPORT.md"
+    },
+    {
+      "type": "music",
+      "sources": [
+        "scripts/score.mjs",
+        "public/music/*.ogg"
+      ],
+      "rights": "Project-authored synthesis"
+    },
+    {
+      "type": "sound effects and motion",
+      "sources": [
+        "src/audio.ts",
+        "src/attraction.ts",
+        "src/reward.ts",
+        "src/scene.ts"
+      ],
+      "rights": "Project-authored"
+    },
+    {
+      "type": "Fredoka Variable",
+      "sources": [
+        "@fontsource-variable/fredoka",
+        "public/FREDOKA-LICENSE.txt"
+      ],
+      "rights": "OFL-1.1"
+    },
+    {
+      "type": "Three.js",
+      "sources": [
+        "three",
+        "public/THREE-LICENSE.txt"
+      ],
+      "rights": "MIT"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "desktop": {
+    "path": "docs/v030/first-minute-desktop.webm",
+    "seconds": 73.51,
+    "width": 960,
+    "height": 540,
+    "capturedFrames": 584,
+    "audio": "Actual mixed Web Audio output"
+  },
+  "mobile": {
+    "path": "docs/v030/retry-and-grand-bloom-mobile.webm",
+    "seconds": 24.007,
+    "width": 390,
+    "height": 844,
+    "capturedFrames": 370,
+    "audio": "Actual mixed Web Audio output"
+  },
+  "source": "Actual Chromium viewport and mixed game audio.",
+  "world": {
+    "path": "docs/v030/world-tour-landscape.webm",
+    "seconds": 44.758,
+    "width": 907,
+    "height": 510,
+    "capturedFrames": 282,
+    "audio": "Actual mixed Web Audio output"
+  }
+}

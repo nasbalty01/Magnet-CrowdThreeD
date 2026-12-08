@@ -1,0 +1,14 @@
+{
+  "path": "docs/art-review/opening-desktop.webm",
+  "seconds": 28.05,
+  "width": 1366,
+  "height": 768,
+  "capturedFrames": 238,
+  "markers": {
+    "ready": 6.711,
+    "pull": 7.494,
+    "victory": 15.418,
+    "transition": 17.089
+  },
+  "audio": "Actual mixed Web Audio output"
+}

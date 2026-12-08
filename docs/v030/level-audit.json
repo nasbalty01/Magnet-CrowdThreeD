@@ -1,0 +1,222 @@
+[
+  {
+    "id": 1,
+    "figures": 47,
+    "magnets": 2,
+    "role": "Two-tone heart and two clear selections",
+    "legalOpeningChoices": 2,
+    "immediatePulls": 1,
+    "openingsWithProvenSolution": 2,
+    "openingsProvenUnsolvable": 0,
+    "openingsUnresolvedAtBudget": 0
+  },
+  {
+    "id": 2,
+    "figures": 60,
+    "magnets": 3,
+    "role": "Split capacities and a safe undo example",
+    "legalOpeningChoices": 3,
+    "immediatePulls": 3,
+    "openingsWithProvenSolution": 3,
+    "openingsProvenUnsolvable": 0,
+    "openingsUnresolvedAtBudget": 0
+  },
+  {
+    "id": 3,
+    "figures": 72,
+    "magnets": 2,
+    "role": "A waiting magnet wakes when Rose opens the lane",
+    "legalOpeningChoices": 2,
+    "immediatePulls": 1,
+    "openingsWithProvenSolution": 2,
+    "openingsProvenUnsolvable": 0,
+    "openingsUnresolvedAtBudget": 0
+  },
+  {
+    "id": 4,
+    "figures": 64,
+    "magnets": 4,
+    "role": "Gold enters a three-color puzzle",
+    "legalOpeningChoices": 4,
+    "immediatePulls": 3,
+    "openingsWithProvenSolution": 4,
+    "openingsProvenUnsolvable": 0,
+    "openingsUnresolvedAtBudget": 0
+  },
+  {
+    "id": 5,
+    "figures": 100,
+    "magnets": 7,
+    "role": "Short flower courtyard with similar capacities",
+    "legalOpeningChoices": 6,
+    "immediatePulls": 6,
+    "openingsWithProvenSolution": 6,
+    "openingsProvenUnsolvable": 0,
+    "openingsUnresolvedAtBudget": 0
+  },
+  {
+    "id": 6,
+    "figures": 100,
+    "magnets": 8,
+    "role": "Sort several same-color magnet sizes",
+    "legalOpeningChoices": 6,
+    "immediatePulls": 6,
+    "openingsWithProvenSolution": 6,
+    "openingsProvenUnsolvable": 0,
+    "openingsUnresolvedAtBudget": 0
+  },
+  {
+    "id": 7,
+    "figures": 100,
+    "magnets": 8,
+    "role": "Asymmetric clover with a longer reserve",
+    "legalOpeningChoices": 6,
+    "immediatePulls": 6,
+    "openingsWithProvenSolution": 6,
+    "openingsProvenUnsolvable": 0,
+    "openingsUnresolvedAtBudget": 0
+  },
+  {
+    "id": 8,
+    "figures": 100,
+    "magnets": 9,
+    "role": "Manage queue order across three colors",
+    "legalOpeningChoices": 6,
+    "immediatePulls": 4,
+    "openingsWithProvenSolution": 6,
+    "openingsProvenUnsolvable": 0,
+    "openingsUnresolvedAtBudget": 0
+  },
+  {
+    "id": 9,
+    "figures": 120,
+    "magnets": 11,
+    "role": "Introduce a locked magnet and its key",
+    "legalOpeningChoices": 5,
+    "immediatePulls": 5,
+    "openingsWithProvenSolution": 5,
+    "openingsProvenUnsolvable": 0,
+    "openingsUnresolvedAtBudget": 0
+  },
+  {
+    "id": 10,
+    "figures": 180,
+    "magnets": 13,
+    "role": "Four-color star court",
+    "legalOpeningChoices": 6,
+    "immediatePulls": 6,
+    "openingsWithProvenSolution": 6,
+    "openingsProvenUnsolvable": 0,
+    "openingsUnresolvedAtBudget": 0
+  },
+  {
+    "id": 11,
+    "figures": 144,
+    "magnets": 11,
+    "role": "Roomier four-color recovery puzzle",
+    "legalOpeningChoices": 6,
+    "immediatePulls": 6,
+    "openingsWithProvenSolution": 6,
+    "openingsProvenUnsolvable": 0,
+    "openingsUnresolvedAtBudget": 0
+  },
+  {
+    "id": 12,
+    "figures": 168,
+    "magnets": 15,
+    "role": "Combine a lock and deeper lanes",
+    "legalOpeningChoices": 5,
+    "immediatePulls": 4,
+    "openingsWithProvenSolution": 5,
+    "openingsProvenUnsolvable": 0,
+    "openingsUnresolvedAtBudget": 0
+  },
+  {
+    "id": 13,
+    "figures": 168,
+    "magnets": 16,
+    "role": "Compact rush through the flower court",
+    "legalOpeningChoices": 6,
+    "immediatePulls": 6,
+    "openingsWithProvenSolution": 6,
+    "openingsProvenUnsolvable": 0,
+    "openingsUnresolvedAtBudget": 0
+  },
+  {
+    "id": 14,
+    "figures": 168,
+    "magnets": 14,
+    "role": "Spread lanes through the star court",
+    "legalOpeningChoices": 6,
+    "immediatePulls": 5,
+    "openingsWithProvenSolution": 6,
+    "openingsProvenUnsolvable": 0,
+    "openingsUnresolvedAtBudget": 0
+  },
+  {
+    "id": 15,
+    "figures": 224,
+    "magnets": 15,
+    "role": "Longer floral arch with a broad tray",
+    "legalOpeningChoices": 6,
+    "immediatePulls": 5,
+    "openingsWithProvenSolution": 6,
+    "openingsProvenUnsolvable": 0,
+    "openingsUnresolvedAtBudget": 0
+  },
+  {
+    "id": 16,
+    "figures": 168,
+    "magnets": 16,
+    "role": "Twilight puzzle for capacity planning",
+    "legalOpeningChoices": 6,
+    "immediatePulls": 6,
+    "openingsWithProvenSolution": 6,
+    "openingsProvenUnsolvable": 0,
+    "openingsUnresolvedAtBudget": 0
+  },
+  {
+    "id": 17,
+    "figures": 168,
+    "magnets": 14,
+    "role": "A final lock in a packed peony court",
+    "legalOpeningChoices": 5,
+    "immediatePulls": 4,
+    "openingsWithProvenSolution": 5,
+    "openingsProvenUnsolvable": 0,
+    "openingsUnresolvedAtBudget": 0
+  },
+  {
+    "id": 18,
+    "figures": 252,
+    "magnets": 22,
+    "role": "Late garden maze with more inventory choices",
+    "legalOpeningChoices": 6,
+    "immediatePulls": 6,
+    "openingsWithProvenSolution": 6,
+    "openingsProvenUnsolvable": 0,
+    "openingsUnresolvedAtBudget": 0
+  },
+  {
+    "id": 19,
+    "figures": 252,
+    "magnets": 15,
+    "role": "Long color sequence in the sunset court",
+    "legalOpeningChoices": 6,
+    "immediatePulls": 6,
+    "openingsWithProvenSolution": 6,
+    "openingsProvenUnsolvable": 0,
+    "openingsUnresolvedAtBudget": 0
+  },
+  {
+    "id": 20,
+    "figures": 360,
+    "magnets": 19,
+    "role": "216-figure winged finale with mega magnets",
+    "legalOpeningChoices": 6,
+    "immediatePulls": 4,
+    "openingsWithProvenSolution": 6,
+    "openingsProvenUnsolvable": 0,
+    "openingsUnresolvedAtBudget": 0
+  }
+]

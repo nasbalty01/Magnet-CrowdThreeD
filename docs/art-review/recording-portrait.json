@@ -1,0 +1,14 @@
+{
+  "path": "docs/art-review/opening-portrait.webm",
+  "seconds": 28.033,
+  "width": 390,
+  "height": 844,
+  "capturedFrames": 364,
+  "markers": {
+    "ready": 6.961,
+    "pull": 7.75,
+    "victory": 14.746,
+    "transition": 16.517
+  },
+  "audio": "Actual mixed Web Audio output"
+}

@@ -1,0 +1,34 @@
+{
+  "browser": "158.0.8127.37",
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "viewport": [
+    1366,
+    768
+  ],
+  "samples": [
+    {
+      "before": "0 / 216",
+      "after": "12 / 216",
+      "elapsedMs": 2682,
+      "frames": 1,
+      "rafFps": 0.4,
+      "maxFrameMs": 2682
+    },
+    {
+      "before": "12 / 216",
+      "after": "12 / 216",
+      "elapsedMs": 4066,
+      "frames": 1,
+      "rafFps": 0.2,
+      "maxFrameMs": 4066
+    },
+    {
+      "before": "12 / 216",
+      "after": "27 / 216",
+      "elapsedMs": 1916,
+      "frames": 3,
+      "rafFps": 1.6,
+      "maxFrameMs": 1700
+    }
+  ]
+}

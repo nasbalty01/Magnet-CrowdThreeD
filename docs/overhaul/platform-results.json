@@ -1,0 +1,14 @@
+{
+  "mockLifecycle": [
+    "init",
+    "loadingStart",
+    "read",
+    "loadingStop",
+    "gameplayStart",
+    "save",
+    "gameplayStop",
+    "gameplayStart"
+  ],
+  "mockSaveReload": true,
+  "sdkNetworkFailureFallback": true
+}

@@ -1,0 +1,8 @@
+# Overhaul design audit
+
+The old contact sheet exposed three structural gaps: a bordered board occupying only part of the viewport, a standing control column divorced from the scene, and similar modal silhouettes for most routes. The supplied concept emphasizes a dense centerpiece, sculptural magnets immediately below it, and physical visual feedback. The new camera is built around the formation, with interaction targets projected from actual 3D models.
+
+The [Bus Crowd listing](https://apps.apple.com/us/app/bus-crowd-traffic-jam/id6754059516), [Rollic catalogue](https://www.rollicgames.com/games) and [Popcore showcase](https://popcore.com/) establish readable queues and immediate one-touch hierarchy. [Peak’s Toon Blast and Match Factory work](https://peak.com/games), [Royal Match gameplay](https://www.youtube.com/watch?v=6hkGLYnGdmQ) and [Screw Jam](https://apps.apple.com/us/app/screw-jam/id6471490579) informed the distinction between playful foreground objects, uncluttered progression screens and fast, legible feedback. [Crowd Sort](https://apps.apple.com/us/app/crowd-sort-color-sorting-game/id1584996888) supports clear exposure at the front of a queue. The visual solution is original: a warm boardwalk on a teal-water garden island, inset transfer pads, bright toy figures, an embossed wordmark and island trail progression. Product listings support visual and mechanic review. Difficulty and sound impressions still require hands-on independent player testing.
+
+The checkpoint is in pre-overhaul. The original game simulator and storage key remain the foundation. The first stage keeps its two original magnet IDs while growing into a two-tone heart. Positions of additional formations are presentation data and preserve lane order.
+

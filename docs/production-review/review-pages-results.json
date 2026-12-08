@@ -1,0 +1,90 @@
+{
+  "prefix": "/magnet-crowd-review/",
+  "browser": "158.0.8127.37",
+  "checks": [
+    {
+      "viewport": [
+        1366,
+        768
+      ],
+      "assets": [
+        "",
+        "assets/fredoka-latin-wght-normal-DM6njrJ3.woff2",
+        "assets/index-3YjQ_ZFc.js",
+        "assets/index-vQK-CoQb.css",
+        "coin-token.svg",
+        "garden-cover.webp",
+        "magnet.svg",
+        "music/garden-opening.ogg",
+        "music/harbor.ogg",
+        "victory-trophy.webp",
+        "wordmark.svg"
+      ],
+      "savedCoinsAfterReload": 40
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "assets": [
+        "",
+        "assets/fredoka-latin-wght-normal-DM6njrJ3.woff2",
+        "assets/index-3YjQ_ZFc.js",
+        "assets/index-vQK-CoQb.css",
+        "coin-token.svg",
+        "garden-cover.webp",
+        "magnet.svg",
+        "music/garden-opening.ogg",
+        "music/harbor.ogg",
+        "victory-trophy.webp",
+        "wordmark.svg"
+      ],
+      "savedCoinsAfterReload": 40
+    },
+    {
+      "viewport": [
+        844,
+        390
+      ],
+      "assets": [
+        "",
+        "assets/fredoka-latin-wght-normal-DM6njrJ3.woff2",
+        "assets/index-3YjQ_ZFc.js",
+        "assets/index-vQK-CoQb.css",
+        "coin-token.svg",
+        "garden-cover.webp",
+        "magnet.svg",
+        "music/garden-opening.ogg",
+        "music/harbor.ogg",
+        "victory-trophy.webp",
+        "wordmark.svg"
+      ],
+      "savedCoinsAfterReload": 40
+    },
+    {
+      "viewport": [
+        768,
+        1024
+      ],
+      "assets": [
+        "",
+        "assets/fredoka-latin-wght-normal-DM6njrJ3.woff2",
+        "assets/index-3YjQ_ZFc.js",
+        "assets/index-vQK-CoQb.css",
+        "coin-token.svg",
+        "garden-cover.webp",
+        "magnet.svg",
+        "music/garden-opening.ogg",
+        "music/harbor.ogg",
+        "victory-trophy.webp",
+        "wordmark.svg"
+      ],
+      "savedCoinsAfterReload": 40
+    }
+  ],
+  "purchase": {
+    "coinsAfter": 120,
+    "equipped": "sun"
+  }
+}

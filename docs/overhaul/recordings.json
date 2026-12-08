@@ -1,0 +1,17 @@
+{
+  "desktop": {
+    "path": "docs/overhaul/first-minute-desktop.webm",
+    "seconds": 79.516,
+    "width": 960,
+    "height": 540,
+    "capturedFrames": 649
+  },
+  "mobile": {
+    "path": "docs/overhaul/retry-and-grand-bloom-mobile.webm",
+    "seconds": 26.398,
+    "width": 390,
+    "height": 844,
+    "capturedFrames": 343
+  },
+  "source": "Actual Chromium viewport screencast, encoded as silent WebM."
+}

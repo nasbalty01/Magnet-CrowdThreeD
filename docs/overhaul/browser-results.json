@@ -1,0 +1,106 @@
+{
+  "browser": "158.0.8127.37",
+  "forcedSoftwareRendering": false,
+  "viewports": [
+    {
+      "width": 320,
+      "height": 568,
+      "firstAndLast": true
+    },
+    {
+      "width": 360,
+      "height": 640,
+      "firstAndLast": true
+    },
+    {
+      "width": 360,
+      "height": 800,
+      "firstAndLast": true
+    },
+    {
+      "width": 375,
+      "height": 667,
+      "firstAndLast": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "firstAndLast": true
+    },
+    {
+      "width": 412,
+      "height": 915,
+      "firstAndLast": true
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "firstAndLast": true
+    },
+    {
+      "width": 667,
+      "height": 375,
+      "firstAndLast": true
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "firstAndLast": true
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "firstAndLast": true
+    },
+    {
+      "width": 1024,
+      "height": 768,
+      "firstAndLast": true
+    },
+    {
+      "width": 907,
+      "height": 510,
+      "firstAndLast": true
+    },
+    {
+      "width": 1280,
+      "height": 720,
+      "firstAndLast": true
+    },
+    {
+      "width": 1366,
+      "height": 768,
+      "firstAndLast": true
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "firstAndLast": true
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "firstAndLast": true
+    },
+    {
+      "width": 2560,
+      "height": 1440,
+      "firstAndLast": true
+    }
+  ],
+  "performance": {
+    "playableMs": 1626,
+    "transferBytes": 162702,
+    "rafFps": 58,
+    "maxFrameMs": 33,
+    "heapBytes": 13756508,
+    "activePull": {
+      "frames": 49,
+      "elapsedMs": 848,
+      "maxFrameMs": 43,
+      "before": "0 / 216",
+      "after": "12 / 216"
+    }
+  },
+  "scenarios": "Keyboard, touch, reload, undo, hint, duplicate reward guard, chain, navigation, rotation, settings, context loss and restore, failure, restart."
+}

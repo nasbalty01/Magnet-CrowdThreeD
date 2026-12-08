@@ -1,0 +1,12 @@
+{
+  "coinFlightWalletResize": true,
+  "replayRewardIdempotent": true,
+  "rewardSurvivesMidFlightRefresh": true,
+  "directlySelectableRack": true,
+  "queueAdvance": true,
+  "queueUndoExact": true,
+  "worldCaptures": [
+    "Tidepool",
+    "Cloud Orchard"
+  ]
+}

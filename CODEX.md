@@ -1,0 +1,11 @@
+# Magnet Crowd 3D workspace
+
+Preserve one-tap selection, fixed slot and lane priority, free Undo and an immediate first puzzle. Keep rules deterministic and independent of Three.js. Every published definition must have a witness that works through the exact runtime rules and a bounded-search pass. A search timeout fails verification.
+
+Run npm run verify, npm test, npm run build, and the browser suite after changing progression, controls, layout, solver or rendering. Capture actual screenshots for visual review. Keep the source ZIP and extracted reference files intact. The initial release gate is an owner-reviewed 20-puzzle vertical slice followed by independent player testing. Obtain approval before public publishing or advancing to production expansion.
+
+For v0.3, rack availability is shared by input and solver. Keep stable magnet IDs when changing presentation or queue ordering. Verify every shipped level with the authored witness and independent bounded search. Reward effects are presentation-only and must never allocate coins. Software rendering uses lightweight motion feedback.
+
+The owner accepted the December opening-slice technical progress and requested another visual pass before wider production. Keep the first two levels as the art benchmark. Current evidence lives under docs/art-review and the prior checkpoint remains under docs/owner-slice. Run tests/owner-slice.mjs and tests/art-review.mjs with Node's type stripping against the production preview. Verify intermediate arrivals, wallet steps, saved reward totals, queue advancement and directly hittable targets. Keep earlier evidence and ZIPs intact. Public release and a final release ZIP require separate authorization.
+
+Use design-references/REFERENCE-MANIFEST.md and ASSET-MANIFEST.json to track production reference and asset decisions. Current shared-screen evidence is under docs/production-review. Run tests/review-pages.mjs after a production build for relative paths, screens and save checks. Keep the current owner gate on applying the opening art across campaign levels. The manual Pages workflow targets the authorized repository's owner-review deployment and publishes only dist. Check the actual host URL and build-info.json before reporting a live preview.

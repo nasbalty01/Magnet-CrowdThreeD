@@ -1,0 +1,61 @@
+:root{--navy:#10334e;--ink:#123e52;--sky:#45c7d5;--cream:#fff3d2;--gold:#ffbd3d;--float:0 5px 0 #08374991,0 9px 17px #11384955}
+.magnet-card{height:var(--hit-y,var(--hit,64px))}
+.magnet-card .capacity{background:linear-gradient(#245879,#102d43);border-color:#ffdb8b}
+.magnet-card.mega .capacity{background:linear-gradient(#fff08b,#ffb833);color:#442c36}
+.magnet-card.guide:after{inset:-5% 0;border-radius:30%;border-width:2.5px}
+.incoming-label{font-size:10px;letter-spacing:.1em;color:#07394d}
+.incoming{color:#fff9e2;background:#1b5876;border:1px solid #b5f5e1;border-radius:999px;padding:2px 5px;font-size:12px;line-height:1;white-space:nowrap;text-shadow:none}
+#tray-count:has(.incoming){gap:3px;background:#d7fbecdb;padding:4px 6px;border-radius:999px}
+.webgl-fallback .inventory{max-width:300px;margin:auto;height:115px;flex-wrap:wrap}
+.webgl-fallback .magnet-card{height:51px}
+.world-legend button small{color:#1d4e60}
+.home-content h2{display:grid;place-items:center;text-shadow:none}
+.home-wordmark{width:min(100%,630px);height:auto;display:block;filter:drop-shadow(0 13px 14px #153b4d69)}
+.sheet-home{background:linear-gradient(105deg,#072f49ac,#1c5a6c4d 49%,transparent 75%)}
+.home-play,.primary{background:linear-gradient(#e0ff98,#8cf059 57%,#49c564);color:#124225;border-color:#edffac;box-shadow:0 5px #19864c,0 8px 13px #1b5f5660,inset 0 2px #ffffff85}
+.icon-button,.tool,.coins{background:linear-gradient(#2ca1ba,#185374 58%,#103a59);border-color:#c1f6f5}
+.sheet-win,.sheet-worlds{position:fixed;inset:0;margin:0;width:100%;height:100%;max-height:none;max-width:none;border:0;box-shadow:none;overflow:auto}
+.sheet-win{background:radial-gradient(ellipse at 50% 38%,#eabd503b,#10304da8 74%);border-radius:0;padding:12px;animation:none}
+.sheet-win[open]{display:grid;place-items:center;animation:none}
+.sheet-win::backdrop{background:#101f3860;backdrop-filter:blur(3px)}
+.victory-card{width:min(460px,100%);max-height:calc(100dvh - 33px);overflow:auto;position:relative;padding:21px 20px 26px;border-radius:40px;border:4px solid #ffcf5f;background:radial-gradient(ellipse at center 24%,#426b87,#173f60 57%,#102942);box-shadow:0 7px #ba7b2f,0 17px 60px #101a3d9c;animation:celebrate .3s ease-out}
+.sheet-win .victory-card h2{color:#ffdf72;text-shadow:0 4px #945021,0 7px 9px #10283d}
+.sheet-win .victory-card p{color:#fff4d8}
+.sheet-win .victory-card .secondary{background:#e5f7ee;border-color:#f6fff0}
+.sheet-win .reward-stats span{background:#ffe392;border:2px solid #fff2c1;color:#583513;box-shadow:0 3px #9a672d}
+.victory-wallet{position:fixed!important;right:max(13px,env(safe-area-inset-right));top:max(11px,env(safe-area-inset-top));z-index:2}
+.coin-flight{position:fixed;inset:0;z-index:6;pointer-events:none}
+.coin-flight i{position:absolute;left:0;top:0;width:31px;height:31px;display:grid;place-items:center;color:#a44814;font:700 19px var(--display);font-style:normal;background:radial-gradient(circle at 33% 27%,#fff9b3,#ffd447 48%,#ef9b15 75%);border:2px solid #fff7a3;border-radius:50%;box-shadow:0 3px #b97416,0 5px 10px #8c3f2578}
+.sheet-worlds{border-radius:0;background:radial-gradient(ellipse at 52% 26%,#8bf5d3,#26a7c5 64%,#17577c);padding:clamp(10px,2.2vw,26px);animation:none}
+.sheet-worlds .map-art{width:min(100%,870px);height:min(58dvh,430px);margin:10px auto;max-height:none;filter:drop-shadow(0 10px 10px #185b8261)}
+.sheet-worlds .sheet-buttons{max-width:480px;margin-inline:auto}
+.level-grid{position:relative;grid-template-columns:repeat(5,minmax(0,1fr));gap:13px;isolation:isolate}
+.level-grid::before{content:"";position:absolute;inset:8px -6px;background:repeating-linear-gradient(0deg,transparent 0 35px,#bd815759 36px 40px,#fff4ca62 41px 44px,transparent 45px 85px);z-index:-1}
+.level-choice{border-radius:42% 42% 35% 35%;background:radial-gradient(circle at 35% 20%,#dbffcb,#5fc78b 72%);padding:8px}
+@media(max-width:820px) and (max-aspect-ratio:1/1){
+ .home-content h2{margin-top:5px}
+ .home-wordmark{width:min(72vw,400px)}
+ .sheet-home{background:linear-gradient(#16495a89,transparent 32%,transparent 61%,#15445dbb)}
+}
+@media(max-width:420px){.incoming-label{font-size:8px}.incoming{font-size:10px;padding:2px 4px}.victory-card{padding:18px 13px 22px}}
+@media(max-height:490px){.victory-card{width:min(420px,70vw);padding:14px}.sheet-win .sheet-emblem{height:57px;width:69px}.sheet-win .sheet-emblem svg{height:55px;width:64px}.sheet-win .victory-card h2{font-size:35px}.reward-stats{margin:7px 0}}
+
+.lightweight-field{position:absolute;left:-18px;top:-18px;width:36px;height:36px;pointer-events:none;border:3px solid #fff0a6;border-radius:50%;background:var(--paint);box-shadow:0 0 13px var(--paint);z-index:2}
+.sheet-worlds:has(.atlas-spacer){background:linear-gradient(#10426173,transparent 25%,transparent 75%,#12557594);overflow:hidden}
+.sheet-worlds:has(.atlas-spacer)::backdrop{background:transparent;backdrop-filter:none}
+.sheet-worlds #sheet-title{color:#fff2c4;text-shadow:0 3px #103a55,0 5px 12px #21536e}
+.atlas-spacer{height:62dvh}
+.atlas-controls button{position:fixed;top:var(--y,50%);left:var(--x,50%);translate:-50% -50%;min-width:119px;box-shadow:0 4px #13717c}
+.atlas-controls button:disabled{opacity:.85;filter:saturate(.54)}
+.atlas-actions{max-width:300px!important}
+.sheet-worlds:has(.atlas-spacer) .atlas-actions{position:fixed;bottom:max(16px,env(safe-area-inset-bottom));left:50%;translate:-50% 0;width:min(300px,90%);z-index:2}
+@media(max-width:420px){.atlas-controls button{min-width:105px;padding-inline:7px}}
+.reveal-light{position:fixed;inset:0;z-index:5;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,#f9ffe8c9,transparent 62%)}
+.wallet-token{width:27px;height:27px;display:block;object-fit:contain}.coin-flight i{width:43px;height:43px;background:none;border:0;box-shadow:none;filter:drop-shadow(0 3px 3px #78320c85)}.coin-flight i img{width:100%;height:100%;display:block}
+.capacity i svg{width:1em;height:1em;vertical-align:middle}
+.victory-medal{display:grid;place-items:center;width:100%;height:100%;position:relative;isolation:isolate}
+.victory-medal::before{content:"";position:absolute;inset:-25% -30%;z-index:-1;background:radial-gradient(ellipse,#ffc15645,transparent 69%)}
+.victory-medal img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 5px 5px #081f3eaf)}
+.victory-card button[data-action="next"]{display:grid;grid-template-columns:max-content 1em;justify-content:center;column-gap:.38em;row-gap:0}
+.victory-card button[data-action="next"] svg{width:1em;height:1em}
+.victory-card button[data-action="next"] small{grid-column:1/-1;font-size:.76em;line-height:1.15;color:#184d36}
