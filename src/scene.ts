@@ -22,6 +22,12 @@ interface Person {
 interface Choice { id: number; color: number; button: HTMLButtonElement; guide: boolean }
 interface Flight { from: number; depth: number; slot: number; at: number; color: number }
 interface Wave { at: number; slot: number; color: number; complete: boolean; left: number }
+export type ShowcaseSpec =
+  | null
+  | { kind: 'formation'; level: Level }
+  | { kind: 'character'; skinId: string }
+  | { kind: 'magnet'; skinId: string }
+  | { kind: 'effect'; skinId: string }
 
 const work = new T.Object3D()
 const point = new T.Vector3()
@@ -55,6 +61,21 @@ export class Garden {
   private pieces: T.InstancedMesh[]
   private marks: T.InstancedMesh[]
   private mysteryMarks: T.InstancedMesh
+  private accBox: T.InstancedMesh
+  private accOrb: T.InstancedMesh
+  private accRing: T.InstancedMesh
+  private accGlass: T.InstancedMesh
+  private shellMat: T.MeshStandardMaterial
+  private applyMagnetSkin: (skinId: string) => void
+  private showcasePedestal: T.Mesh
+  private showcaseGroup: T.Group
+  private showcaseMagnets: T.Group[]
+  private showcase: ShowcaseSpec = null
+  private showcaseAt = 0
+  private showcasePeople: Person[] = []
+  private characterSkin = 'classic'
+  private magnetSkin = 'classic-mag'
+  private effectSkin = 'classic-fx'
   private pads = Array.from({ length: 6 }, () => transferPad(true))
   private docks: T.Group[] = []
   private trayModels: T.Group[][]
@@ -62,6 +83,8 @@ export class Garden {
   private hero: T.Group
   private heroFriends: T.Group
   private particles: T.InstancedMesh
+  private starParticles: T.InstancedMesh
+  private bubbleParticles: T.InstancedMesh
   private rings: T.InstancedMesh
   private ringsMaterial: T.MeshBasicMaterial
   private waves: Wave[] = []
@@ -117,6 +140,7 @@ export class Garden {
     const ball = new T.SphereGeometry(1, this.software ? 10 : 16, this.software ? 7 : 12)
     const head = sculptedHead(this.software)
     const shell = new T.MeshStandardMaterial({ color: 0xffffff, roughness: .22, metalness: .08, envMap: reflection, envMapIntensity: .56 })
+    this.shellMat = shell
     const shadow = contactTexture()
     this.openingScenery = buildGarden(this.world, shadow, true)
     this.scenery = this.openingScenery
@@ -143,10 +167,34 @@ export class Garden {
     this.marks = [new T.CircleGeometry(1, 16), new T.CircleGeometry(1, 4), new T.ShapeGeometry(star), new T.CircleGeometry(1, 3, Math.PI / 2)].map(geometry => this.batch(geometry, marker))
     const mysteryCrest = new T.MeshBasicMaterial({ color: 0xffe494, side: T.DoubleSide })
     this.mysteryMarks = this.batch(new T.ShapeGeometry(star), mysteryCrest)
-    this.particles = this.batch(new T.OctahedronGeometry(1), new T.MeshBasicMaterial(), 78)
-    this.ringsMaterial = new T.MeshBasicMaterial({ side: T.DoubleSide, depthWrite: false, transparent: true, opacity: .64 })
-    this.rings = this.batch(new T.RingGeometry(.89, 1, 42).rotateX(-Math.PI / 2), this.ringsMaterial, 16)
+    const accStd = new T.MeshStandardMaterial({ color: 0xffffff, roughness: .25, metalness: .45, envMap: reflection })
+    const glassMat = new T.MeshPhysicalMaterial({ color: 0xdff7ff, transparent: true, opacity: .36, roughness: .05, metalness: .08, clearcoat: 1, depthWrite: false })
+    this.accBox = this.batch(new T.BoxGeometry(1, 1, 1), accStd)
+    this.accOrb = this.batch(ball, accStd, 960)
+    this.accRing = this.batch(new T.TorusGeometry(.85, .18, 8, 20).rotateX(Math.PI / 2), accStd)
+    this.accGlass = this.batch(ball, glassMat)
+    this.particles = this.batch(new T.OctahedronGeometry(1), new T.MeshBasicMaterial(), 220)
+    this.starParticles = this.batch(new T.ShapeGeometry(star), new T.MeshBasicMaterial({ side: T.DoubleSide }), 220)
+    this.bubbleParticles = this.batch(new T.SphereGeometry(1, 10, 8), new T.MeshBasicMaterial(), 220)
+    this.ringsMaterial = new T.MeshBasicMaterial({ side: T.DoubleSide, depthWrite: false, transparent: true, opacity: .82 })
+    this.rings = this.batch(new T.RingGeometry(.83, 1, 42).rotateX(-Math.PI / 2), this.ringsMaterial, 24)
     const magnet = horseshoe(shadow, reflection)
+    this.applyMagnetSkin = magnet.applySkin
+    this.showcaseGroup = new T.Group()
+    this.showcaseGroup.visible = false
+    this.showcasePedestal = new T.Mesh(new T.CylinderGeometry(3.4, 3.65, .28, 48), toy(0x285f59))
+    this.showcasePedestal.position.y = -.14
+    const rimRing = new T.Mesh(new T.TorusGeometry(3.42, .065, 10, 48).rotateX(Math.PI / 2), new T.MeshStandardMaterial({ color: 0xe6be6e, metalness: .58, roughness: .22 }))
+    rimRing.position.y = .15
+    this.showcasePedestal.add(rimRing)
+    this.showcaseGroup.add(this.showcasePedestal)
+    this.showcaseMagnets = colors.map(color => {
+      const m = magnet(color.hex)
+      m.visible = false
+      this.showcaseGroup.add(m)
+      return m
+    })
+    this.world.add(this.showcaseGroup)
     const makeModels = (slots: number) => Array.from({ length: slots }, () => colors.map(color => {
       const model = magnet(color.hex)
       model.visible = false
@@ -245,6 +293,84 @@ export class Garden {
     this.dirty = true
   }
 
+  setCosmetics(character: string, magnet: string, effect: string, trailColor?: string) {
+    this.characterSkin = character
+    this.magnetSkin = magnet
+    this.effectSkin = effect
+    this.trail.set(trailColor ?? '#ffef9b')
+    if (!this.showcase) {
+      this.applyBodyFinish(character)
+      this.applyMagnetSkin(magnet)
+    }
+    this.colorsDirty = true
+    this.dirty = true
+  }
+
+  private applyBodyFinish(character: string) {
+    if (character === 'robot') {
+      this.shellMat.metalness = .44; this.shellMat.roughness = .17; this.shellMat.envMapIntensity = 1.05
+    } else if (character === 'golden') {
+      this.shellMat.metalness = .38; this.shellMat.roughness = .14; this.shellMat.envMapIntensity = 1.25
+    } else {
+      this.shellMat.metalness = .08; this.shellMat.roughness = .22; this.shellMat.envMapIntensity = .56
+    }
+    this.shellMat.needsUpdate = true
+  }
+
+  setShowcase(spec: ShowcaseSpec) {
+    this.showcase = spec
+    this.showcaseAt = performance.now()
+    this.showcaseGroup.visible = Boolean(spec)
+    this.world.background = new T.Color(spec ? 0x164442 : 0x72dcd4)
+    this.scenery.visible = !spec && !this.atlasMode
+    if (!spec) {
+      this.applyBodyFinish(this.characterSkin)
+      this.applyMagnetSkin(this.magnetSkin)
+      this.showcasePeople = []
+      this.colorsDirty = true
+      this.resize()
+      return
+    }
+    this.showcasePeople = []
+    this.showcaseMagnets.forEach(m => { m.visible = false })
+    if (spec.kind === 'formation') {
+      this.applyBodyFinish(this.characterSkin)
+      this.applyMagnetSkin(this.magnetSkin)
+      this.showcasePedestal.scale.set(1.05, 1, 1.05)
+      spec.level.lanes.forEach((lane, column) => lane.forEach((color, index) => {
+        const pos = formationPoint(spec.level, column, index)
+        this.showcasePeople.push({ lane: column, index, color, front: index === 0, ...pos })
+      }))
+    } else if (spec.kind === 'character') {
+      this.applyBodyFinish(spec.skinId)
+      this.showcasePedestal.scale.set(.85, 1, .62)
+      for (let i = 0; i < 4; i++) {
+        this.showcasePeople.push({ lane: i, index: 0, color: i, x: (i - 1.5) * 1.15, z: 0, scale: 1.08, front: false })
+      }
+    } else if (spec.kind === 'magnet') {
+      this.applyMagnetSkin(spec.skinId)
+      this.showcasePedestal.scale.set(.92, 1, .64)
+      this.showcaseMagnets.forEach((m, i) => {
+        m.visible = true
+        m.position.set((i - 1.5) * 1.25, .24, 0)
+        m.scale.setScalar(.86)
+      })
+    } else if (spec.kind === 'effect') {
+      this.applyBodyFinish(this.characterSkin)
+      this.applyMagnetSkin(this.magnetSkin)
+      this.showcasePedestal.scale.set(.92, 1, .75)
+      this.showcaseMagnets[0].visible = true
+      this.showcaseMagnets[0].position.set(0, .24, 1.35)
+      this.showcaseMagnets[0].rotation.set(0, 0, 0)
+      this.showcaseMagnets[0].scale.setScalar(.96)
+      for (let i = 0; i < 6; i++) {
+        this.showcasePeople.push({ lane: i, index: i, color: i % 4, x: (i - 2.5) * .68, z: -1.15 - (i % 2) * .45, scale: .88, front: false })
+      }
+    }
+    this.colorsDirty = true
+    this.resize()
+  }
+
   setFocusColor(color?: number) {
     if (this.focusColor === color) return
     this.focusColor = color
@@ -281,7 +407,17 @@ export class Garden {
     this.scenery.scale.z = aspect < .6 && !this.opening ? 1.07 : 1
     this.camera.position.set(0, 14.8, 12.4 + target)
     this.camera.lookAt(0, .1, target)
-    if (this.study) {
+    if (this.showcase) {
+      const isFormation = this.showcase.kind === 'formation'
+      const sView = isFormation ? (aspect < .85 ? 11.2 : 8.8) : (aspect < .85 ? 10.8 : 7.6)
+      this.camera.left = -sView * aspect / 2
+      this.camera.right = -this.camera.left
+      this.camera.top = sView / 2
+      this.camera.bottom = -this.camera.top
+      const yBias = isFormation ? (aspect < .85 ? -1.05 : -.45) : (aspect < .85 ? -1.35 : -1.05)
+      this.camera.position.set(0, 8.6, 10.6)
+      this.camera.lookAt(0, yBias, 0)
+    } else if (this.study) {
       const size = this.study === 'character' ? 1.68 : 2.65
       this.camera.left = -size * aspect / 2
       this.camera.right = -this.camera.left
@@ -519,7 +655,7 @@ export class Garden {
     this.frame = 0
     if (this.suspended || this.contextLost) return
     this.frame = requestAnimationFrame(this.tick)
-    if (!this.study && !this.dirty && (this.reduced || (this.software || this.quality === 'low') && now >= this.until)) {
+    if (!this.study && !this.showcase && !this.dirty && (this.reduced || (this.software || this.quality === 'low') && now >= this.until)) {
       this.last = 0
       return
     }
@@ -544,8 +680,11 @@ export class Garden {
     let count = 0
     let glintCount = 0
     let mysteryCount = 0
-    let ringCount = 0
-    let particles = 0
+    let accBoxCount = 0
+    let accOrbCount = 0
+    let accRingCount = 0
+    let accGlassCount = 0
+    const fxCounts = { particles: 0, stars: 0, bubbles: 0, rings: 0 }
     const markers = [0, 0, 0, 0]
     if (this.worldRevealAt) {
       const p = T.MathUtils.clamp((now - this.worldRevealAt) / 900, 0, 1)
@@ -558,31 +697,51 @@ export class Garden {
       }
       if (p >= 1) this.worldRevealAt = 0
     }
-    const activePeople = this.home || this.atlasMode ? [] : this.people
+    const activeCharSkin = this.showcase?.kind === 'character' ? this.showcase.skinId : this.characterSkin
+    const activeEffectSkin = this.showcase?.kind === 'effect' ? this.showcase.skinId : this.effectSkin
+    const activePeople = this.showcase ? this.showcasePeople : this.home || this.atlasMode ? [] : this.people
     let alive = 0
     for (let i = 0; i < activePeople.length; i++) {
       const pull = activePeople[i].pull
       if (!pull || (now - pull.at) < pull.duration) alive++
     }
-    const needColors = this.colorsDirty || alive !== this.lastPeopleCount
+    const needColors = this.colorsDirty || alive !== this.lastPeopleCount || Boolean(this.showcase)
+    const showRot = this.showcase && !this.reduced ? (now - this.showcaseAt) * .00065 : 0
+    const showSin = Math.sin(showRot), showCos = Math.cos(showRot)
     for (const person of activePeople) {
-      const age = person.pull ? (now - person.pull.at) / person.pull.duration : -1
+      let age = person.pull ? (now - person.pull.at) / person.pull.duration : -1
+      let px = person.x, pz = person.z, destX = dockX(person.pull?.slot ?? 1), destZ = dockZ
+      if (this.showcase?.kind === 'formation') {
+        const entryP = this.reduced ? 1 : T.MathUtils.clamp((now - this.showcaseAt - Math.min(260, person.index * 8 + person.lane * 10)) / 520, 0, 1)
+        const rise = (1 - entryP) ** 2 * 1.35
+        px = person.x * showCos - person.z * showSin
+        pz = person.x * showSin + person.z * showCos + rise * .35
+      } else if (this.showcase?.kind === 'effect') {
+        const loop = ((now - this.showcaseAt + person.lane * 260) % 1850) / 1850
+        age = loop < .76 ? loop / .76 : -1
+        destX = 0; destZ = 1.35
+        if (loop >= .76) {
+          const burstAge = (loop - .76) / .24
+          if (burstAge < .9) this.emitEffectBurst(activeEffectSkin, person.color, destX, destZ, burstAge, activeEffectSkin === 'classic-fx' ? 2 : 5, person.lane, fxCounts)
+          continue
+        }
+      }
       if (age >= 1) continue
       const t = smooth(Math.max(0, age))
       const sway = this.reduced ? 0 : Math.sin(now * .0046 + person.lane * .8 + person.index * .69) * .022
       const bend = Math.sin(t * Math.PI)
       const turn = (person.lane % 6 - 2.5) * .22
-      const x = T.MathUtils.lerp(person.x, dockX(person.pull?.slot ?? 1), t) + bend * turn
-      const z = T.MathUtils.lerp(person.z, dockZ, t)
+      const x = T.MathUtils.lerp(px, destX, t) + bend * turn
+      const z = T.MathUtils.lerp(pz, destZ, t)
       const entry = smooth(Math.max(0, (age - .87) / .13))
       const hop = age > 0 ? Math.abs(Math.sin(age * Math.PI * 5)) * .10 : 0
-      const landing = this.entranceAt ? T.MathUtils.clamp((now - this.entranceAt - Math.min(150, person.index * 13 + person.lane * 12)) / 410, 0, 1) : 1
+      const landing = this.showcase?.kind === 'formation' ? T.MathUtils.clamp((now - this.showcaseAt - Math.min(260, person.index * 8 + person.lane * 10)) / 520, 0, 1) : this.entranceAt ? T.MathUtils.clamp((now - this.entranceAt - Math.min(150, person.index * 13 + person.lane * 12)) / 410, 0, 1) : 1
       const settle = (1 - landing) ** 2 * .9 + Math.sin(landing * Math.PI * 2) ** 2 * (1 - landing) * .17
       const jump = bend * .46 + hop * (1 - entry) - entry * .24 + settle
       const s = person.scale * (1 - entry * .81)
       const run = age > 0 ? Math.sin(age * Math.PI * 10) * .128 : sway * .23
       const lean = age > 0 ? bend * .19 : 0
-      const yaw = this.study ? this.studyAngle(now) : person.pull ? Math.atan2(dockX(person.pull.slot) - person.x, dockZ - person.z) * smooth(T.MathUtils.clamp((age + .17) * 4.8, 0, 1)) : sway * 4
+      const yaw = this.study ? this.studyAngle(now) : this.showcase?.kind === 'character' ? Math.sin(now * .0016 + person.lane) * .55 : this.showcase?.kind === 'formation' ? -showRot : person.pull || this.showcase?.kind === 'effect' ? Math.atan2(destX - px, destZ - pz) * smooth(T.MathUtils.clamp((age + .17) * 4.8, 0, 1)) : sway * 4
       const sin = Math.sin(yaw)
       const cos = Math.cos(yaw)
       const anticipation = age < 0 && age > -.22 ? Math.sin((age + .22) / .22 * Math.PI) * .078 : 0
@@ -623,34 +782,88 @@ export class Garden {
       }
       if (this.symbols && !veiled) this.place(this.marks[person.color], markers[person.color]++, x + sin * .149 * s, jump + .369 * s, z + cos * .149 * s, .060 * s, .060 * s, 1, 0, 0, yaw)
       else if (veiled) this.place(this.mysteryMarks, mysteryCount++, x + sin * .152 * s, jump + .374 * s, z + cos * .152 * s, .064 * s, .064 * s, 1, 0, 0, yaw)
-      if (person.front && age < 0 && ringCount < 10) {
+      if (!veiled && activeCharSkin !== 'classic') {
+        if (activeCharSkin === 'robot') {
+          this.place(this.accBox, accBoxCount, faceX + sin * .035 * s, faceY + .005 * s, faceZ + cos * .035 * s, .29 * s, .085 * s, .075 * s, nod, 0, yaw)
+          if (needColors) this.accBox.setColorAt(accBoxCount, accVisor)
+          accBoxCount++
+          this.place(this.accOrb, accOrbCount, x + sin * lean * .55, jump + .99 * s + sway - anticipation, z + cos * lean * .55, .055 * s, .055 * s, .055 * s)
+          if (needColors) this.accOrb.setColorAt(accOrbCount, dummyGold)
+          accOrbCount++
+        } else if (activeCharSkin === 'panda') {
+          for (const side of [-1, 1]) {
+            const ex = x + sin * lean * .55 + cos * side * .17 * s
+            const ez = z + cos * lean * .55 - sin * side * .17 * s
+            this.place(this.accOrb, accOrbCount, ex, jump + .90 * s + sway - anticipation, ez, .092 * s, .088 * s, .065 * s, nod, 0, yaw)
+            if (needColors) this.accOrb.setColorAt(accOrbCount, accPanda)
+            accOrbCount++
+          }
+          this.place(this.accOrb, accOrbCount, faceX + sin * .045 * s, faceY - .055 * s, faceZ + cos * .045 * s, .105 * s, .072 * s, .048 * s, nod, 0, yaw)
+          if (needColors) this.accOrb.setColorAt(accOrbCount, shine)
+          accOrbCount++
+        } else if (activeCharSkin === 'astronaut') {
+          this.place(this.accGlass, accGlassCount++, x + sin * lean * .55, jump + .69 * s + sway - anticipation, z + cos * lean * .55, .325 * s, .312 * s, .312 * s, nod, 0, yaw)
+          this.place(this.accRing, accRingCount, x, jump + .465 * s, z, .225 * s, .225 * s, .225 * s, lean, 0, yaw)
+          if (needColors) this.accRing.setColorAt(accRingCount, shine)
+          accRingCount++
+        } else if (activeCharSkin === 'golden') {
+          this.place(this.accRing, accRingCount, x + sin * lean * .55, jump + .925 * s + sway - anticipation, z + cos * lean * .55, .145 * s, .17 * s, .145 * s, nod, 0, yaw)
+          if (needColors) this.accRing.setColorAt(accRingCount, accGold)
+          accRingCount++
+          this.place(this.accOrb, accOrbCount, x + sin * lean * .55, jump + .97 * s + sway - anticipation, z + cos * lean * .55, .052 * s, .062 * s, .052 * s)
+          if (needColors) this.accOrb.setColorAt(accOrbCount, dummyGold)
+          accOrbCount++
+        }
+      }
+      if (!this.showcase && person.front && age < 0 && fxCounts.rings < 12) {
         const focused = this.focusColor === person.color
         const ringScale = focused ? (.43 + (this.reduced ? 0 : Math.sin(now * .01) * .04)) * s : .375 * s
-        this.place(this.rings, ringCount, x, .095, z, ringScale, 1, ringScale * .86)
-        this.rings.setColorAt(ringCount++, focused ? dummyGold : frontRing[person.color])
+        this.place(this.rings, fxCounts.rings, x, .095, z, ringScale, 1, ringScale * .86)
+        this.rings.setColorAt(fxCounts.rings++, focused ? dummyGold : frontRing[person.color])
       }
-      if (age > .21 && age < .84 && particles < 32) {
-        const previous = smooth(Math.max(0, age - .15))
-        const curl = Math.sin(previous * Math.PI)
-        const trailX = T.MathUtils.lerp(person.x, dockX(person.pull!.slot), previous) + curl * turn
-        const trailZ = T.MathUtils.lerp(person.z, dockZ, previous)
-        this.place(this.particles, particles, trailX, .34 + curl * .94, trailZ, .056, .061, .058)
-        this.particles.setColorAt(particles++, this.trail)
+      if (age > .08 && age < .92) {
+        this.emitEffectTrail(activeEffectSkin, person.color, age, px, pz, destX, destZ, turn, fxCounts)
       }
       count++
     }
     this.pieces.forEach((mesh, idx) => this.update(mesh, idx >= 16 ? glintCount : count, needColors && idx > 0))
+    this.update(this.accBox, accBoxCount, needColors)
+    this.update(this.accOrb, accOrbCount, needColors)
+    this.update(this.accRing, accRingCount, needColors)
+    this.update(this.accGlass, accGlassCount, false)
     this.colorsDirty = false
-    this.lastPeopleCount = count
+    this.lastPeopleCount = alive
     this.marks.forEach((mesh, color) => this.update(mesh, markers[color], false))
     this.update(this.mysteryMarks, mysteryCount, false)
-    this.hero.visible = this.home || this.study === 'magnet'
-    this.heroFriends.visible = this.home
+    this.hero.visible = !this.showcase && (this.home || this.study === 'magnet')
+    this.heroFriends.visible = !this.showcase && this.home
     this.docks.forEach((pad,i) => {
-      pad.visible = !this.home && !this.atlasMode && !this.study
+      pad.visible = !this.showcase && !this.home && !this.atlasMode && !this.study
       const active = this.docked[i] !== null
       pad.userData.energy.material.opacity = active ? (this.reduced ? .76 : .58 + Math.sin(now*.008+i)*.23) : .16
     })
+    if (this.showcase?.kind === 'magnet') {
+      this.showcaseMagnets.forEach((m, i) => {
+        m.rotation.y = this.reduced ? .2 : Math.sin(now * .0018 + i * .7) * .55
+        m.position.y = .24 + (this.reduced ? 0 : Math.sin(now * .003 + i) * .07)
+      })
+    }
+    if (this.showcase?.kind === 'effect') {
+      const m = this.showcaseMagnets[0]
+      m.rotation.y = this.reduced ? 0 : Math.sin(now * .002) * .18
+      if (!this.reduced) {
+        const pulse = ((now - this.showcaseAt) % 900) / 900
+        this.emitEffectRings(activeEffectSkin, 0, 0, .25, 1.35, pulse, true, Math.floor(now / 180), fxCounts)
+        if (activeEffectSkin === 'stars') {
+          for (let i = 0; i < 6 && fxCounts.stars < 220; i++) {
+            const ang = now * .0024 + i * TAU / 6
+            const ox = Math.cos(ang) * 1.05, oz = 1.35 + Math.sin(ang) * .72
+            this.place(this.starParticles, fxCounts.stars, ox, .42 + Math.sin(ang * 2) * .12, oz, .15, .15, .15, -Math.PI / 4, 0, ang * 2)
+            this.starParticles.setColorAt(fxCounts.stars++, this.effectParticleColor('stars', 0, i))
+          }
+        }
+      }
+    }
     if (this.study === 'magnet') {
       this.hero.position.set(0,.15,0)
       this.hero.rotation.set(-.19,this.studyAngle(now),.08)
@@ -669,7 +882,7 @@ export class Garden {
     }
     this.pads.forEach((pad, i) => {
       const trayZ = this.trayDepth(i)
-      pad.visible = !this.home && !this.atlasMode && i < this.choices.length
+      pad.visible = !this.showcase && !this.home && !this.atlasMode && i < this.choices.length
       pad.position.set(this.trayX(i), -.02, trayZ)
       pad.scale.setScalar(this.spacing < 1.42 ? .87 : .97)
       this.trayModels[i].forEach((model, color) => {
@@ -680,20 +893,20 @@ export class Garden {
         model.position.set(this.trayX(i), .208 + pulse, trayZ)
         model.rotation.y = .105 * (i % 2 ? 1 : -1)
         model.scale.setScalar(this.spacing < 1.42 ? .88 : 1.01)
-        if (guide && ringCount < 13) {
+        if (guide && fxCounts.rings < 20) {
           const r = .68 + pulse * 2.5
-          this.place(this.rings, ringCount, model.position.x, .23, trayZ, r, 1, r * .79)
-          this.rings.setColorAt(ringCount++, dummyGold)
+          this.place(this.rings, fxCounts.rings, model.position.x, .23, trayZ, r, 1, r * .79)
+          this.rings.setColorAt(fxCounts.rings++, dummyGold)
         }
       })
     })
     const flight = this.selected
-    if (flight && !this.home && ringCount < 16) {
+    if (flight && !this.home && fxCounts.rings < 22) {
       const activation = (now - flight.at - dockingTime + 45) / 310
       if (activation > 0 && activation < 1) {
         const r = .44 + activation * .89
-        this.place(this.rings, ringCount, dockX(flight.slot), .238 + activation * .12, dockZ, r, 1, r * .79)
-        this.rings.setColorAt(ringCount++, this.trail)
+        this.place(this.rings, fxCounts.rings, dockX(flight.slot), .238 + activation * .12, dockZ, r, 1, r * .79)
+        this.rings.setColorAt(fxCounts.rings++, this.effectParticleColor(this.effectSkin, flight.color, 0))
       }
     }
     for (let slot = 0; slot < 3; slot++) {
@@ -707,7 +920,7 @@ export class Garden {
       }
       const left = completing ? Math.max(0, (now - completing.at) / departureTime) : 0
       this.magnetModels[slot].forEach((model, color) => {
-        model.visible = !this.home && !this.atlasMode && this.docked[slot] === color && left < 1
+        model.visible = !this.showcase && !this.home && !this.atlasMode && this.docked[slot] === color && left < 1
         if (!model.visible) return
         const age = flight?.slot === slot ? now - flight.at : dockingTime
         const travel = smooth(T.MathUtils.clamp((age - liftTime) / glideTime, 0, 1))
@@ -718,24 +931,20 @@ export class Garden {
         model.scale.setScalar(.98 + arch * .17 + Math.sin(left * Math.PI) * .16 - left * .8)
       })
     }
-    for (const wave of this.waves) {
+    for (const wave of this.showcase ? [] : this.waves) {
       const age = now - wave.at
-      if (age < 0 || age > 280) continue
-      const phase = age / 280
-      const expand = .46 + phase * (wave.complete ? 1.02 : .74)
-      if (ringCount < 16 && (wave.complete || age < 70)) {
-        this.place(this.rings, ringCount, dockX(wave.slot), .263 + phase * .12, dockZ, expand, 1, expand * .78)
-        this.rings.setColorAt(ringCount++, palette[wave.color])
+      if (age < 0 || age > 320) continue
+      const phase = age / 320
+      if (wave.complete || age < 90) {
+        this.emitEffectRings(this.effectSkin, wave.color, dockX(wave.slot), .263, dockZ, phase, wave.complete, Math.floor(wave.at), fxCounts)
       }
-      for (let i = 0; i < (wave.complete ? 10 : 2) && particles < 78; i++) {
-        const angle = i * 2.4 + wave.at
-        const r = phase * (wave.complete ? 1.36 : .83), s = (1 - phase) * (.081 + .021 * (i % 3))
-        this.place(this.particles, particles, dockX(wave.slot) + Math.cos(angle) * r, .34 + Math.sin(phase * Math.PI) * .84, dockZ + Math.sin(angle) * r, s, s, s, angle)
-        this.particles.setColorAt(particles++, i % 2 ? palette[wave.color] : this.trail)
-      }
+      const burstCount = wave.complete ? (this.effectSkin === 'classic-fx' ? 10 : 18) : (this.effectSkin === 'classic-fx' ? 2 : 5)
+      this.emitEffectBurst(this.effectSkin, wave.color, dockX(wave.slot), dockZ, phase, burstCount, wave.at, fxCounts)
     }
-    this.update(this.rings, ringCount)
-    this.update(this.particles, particles)
+    this.update(this.rings, fxCounts.rings)
+    this.update(this.particles, fxCounts.particles)
+    this.update(this.starParticles, fxCounts.stars)
+    this.update(this.bubbleParticles, fxCounts.bubbles)
     this.renderer.render(this.world, this.camera)
     if (this.firstDraw) {
       this.firstDraw = false
@@ -750,6 +959,126 @@ export class Garden {
     if (colorDirty && mesh.instanceColor) mesh.instanceColor.needsUpdate = true
   }
 
+  private emitEffectTrail(skinId: string, colorIndex: number, age: number, px: number, pz: number, destX: number, destZ: number, turn: number, fx: { particles: number; stars: number; bubbles: number; rings: number }) {
+    const steps = skinId === 'classic-fx' ? 1 : skinId === 'rainbow' ? 5 : 3
+    const dtStep = skinId === 'rainbow' ? .06 : .09
+    const dtBase = skinId === 'classic-fx' ? .14 : skinId === 'rainbow' ? .05 : .08
+    for (let k = 0; k < steps; k++) {
+      const tPos = age - (dtBase + k * dtStep)
+      if (tPos <= 0) continue
+      const p = smooth(tPos)
+      const curl = Math.sin(p * Math.PI)
+      let tx = T.MathUtils.lerp(px, destX, p) + curl * turn
+      let ty = .34 + curl * .94
+      const tz = T.MathUtils.lerp(pz, destZ, p)
+      const col = this.effectParticleColor(skinId, colorIndex, k)
+      if (skinId === 'sun') {
+        if (fx.particles >= 220) continue
+        const s = .072 - k * .01
+        const sy = k === 0 ? .26 : s * 1.4
+        this.place(this.particles, fx.particles, tx, ty + (k === 0 ? .12 : 0), tz, s, sy, s, age * 4)
+        this.particles.setColorAt(fx.particles++, col)
+      } else if (skinId === 'mint') {
+        if (fx.bubbles >= 220) continue
+        ty += Math.sin(age * 10 + k * 1.7) * .16 + k * .08
+        const s = .118 - k * .016
+        this.place(this.bubbleParticles, fx.bubbles, tx, ty, tz, s, s, s)
+        this.bubbleParticles.setColorAt(fx.bubbles++, col)
+      } else if (skinId === 'berry') {
+        tx += Math.sin(age * 16 + k * 2.1) * .22
+        if (k % 2 === 0) {
+          if (fx.bubbles >= 220) continue
+          const s = .112 - k * .012
+          this.place(this.bubbleParticles, fx.bubbles, tx, ty, tz, s, s, s)
+          this.bubbleParticles.setColorAt(fx.bubbles++, col)
+        } else {
+          if (fx.particles >= 220) continue
+          this.place(this.particles, fx.particles, tx, ty + .06, tz, .135, .042, .105, age * 9 + k, age * 5, age * 4)
+          this.particles.setColorAt(fx.particles++, col)
+        }
+      } else if (skinId === 'rainbow') {
+        if (fx.bubbles >= 220) continue
+        const s = .108 - k * .011
+        this.place(this.bubbleParticles, fx.bubbles, tx, ty, tz, s, s, s)
+        this.bubbleParticles.setColorAt(fx.bubbles++, col)
+      } else if (skinId === 'stars') {
+        if (fx.stars >= 220) continue
+        const s = .16 - k * .025
+        this.place(this.starParticles, fx.stars, tx, ty + .08, tz, s, s, s, -Math.PI / 4, 0, age * 7 + k)
+        this.starParticles.setColorAt(fx.stars++, col)
+      } else {
+        if (fx.particles >= 220) continue
+        this.place(this.particles, fx.particles, tx, ty, tz, .062, .068, .062, age * 6)
+        this.particles.setColorAt(fx.particles++, col)
+      }
+    }
+  }
+
+  private emitEffectBurst(skinId: string, colorIndex: number, cx: number, cz: number, phase: number, count: number, seedBase: number, fx: { particles: number; stars: number; bubbles: number; rings: number }) {
+    const fade = Math.max(.01, 1 - phase)
+    const arcY = Math.sin(phase * Math.PI) * .92
+    for (let i = 0; i < count; i++) {
+      const ang = i * 2.399 + seedBase
+      const col = this.effectParticleColor(skinId, colorIndex, i)
+      if (skinId === 'sun') {
+        if (fx.particles >= 220) continue
+        const r = .2 + phase * 1.48, s = fade * .11
+        this.place(this.particles, fx.particles, cx + Math.cos(ang) * r, .34 + arcY * .85, cz + Math.sin(ang) * r, s, s * 2.4, s, ang)
+        this.particles.setColorAt(fx.particles++, col)
+      } else if (skinId === 'mint') {
+        if (fx.bubbles >= 220) continue
+        const r = .2 + phase * 1.32, s = fade * .125
+        this.place(this.bubbleParticles, fx.bubbles, cx + Math.cos(ang) * r, .28 + phase * 1.15, cz + Math.sin(ang) * r, s, s, s)
+        this.bubbleParticles.setColorAt(fx.bubbles++, col)
+      } else if (skinId === 'berry') {
+        const r = .2 + phase * 1.45, s = fade * .125
+        if (i % 2 === 0) {
+          if (fx.bubbles >= 220) continue
+          this.place(this.bubbleParticles, fx.bubbles, cx + Math.cos(ang) * r, .32 + arcY, cz + Math.sin(ang) * r, s, s, s)
+          this.bubbleParticles.setColorAt(fx.bubbles++, col)
+        } else {
+          if (fx.particles >= 220) continue
+          this.place(this.particles, fx.particles, cx + Math.cos(ang) * r, .35 + arcY * 1.1, cz + Math.sin(ang) * r, s * 1.35, s * .42, s * 1.05, ang * 2, phase * 6)
+          this.particles.setColorAt(fx.particles++, col)
+        }
+      } else if (skinId === 'rainbow') {
+        if (fx.bubbles >= 220) continue
+        const r = .24 + phase * 1.52, s = fade * .12
+        this.place(this.bubbleParticles, fx.bubbles, cx + Math.cos(ang) * r, .34 + arcY, cz + Math.sin(ang) * r, s, s, s)
+        this.bubbleParticles.setColorAt(fx.bubbles++, col)
+      } else if (skinId === 'stars') {
+        if (fx.stars >= 220) continue
+        const r = .22 + phase * 1.48, s = fade * .19
+        this.place(this.starParticles, fx.stars, cx + Math.cos(ang) * r, .36 + arcY * 1.05, cz + Math.sin(ang) * r, s, s, s, -Math.PI / 4, 0, ang + phase * 5)
+        this.starParticles.setColorAt(fx.stars++, col)
+      } else {
+        if (fx.particles >= 220) continue
+        const r = .15 + phase * 1.12, s = fade * .085
+        this.place(this.particles, fx.particles, cx + Math.cos(ang) * r, .34 + arcY * .8, cz + Math.sin(ang) * r, s, s, s, ang)
+        this.particles.setColorAt(fx.particles++, col)
+      }
+    }
+  }
+
+  private emitEffectRings(skinId: string, colorIndex: number, cx: number, cy: number, cz: number, phase: number, complete: boolean, seed: number, fx: { particles: number; stars: number; bubbles: number; rings: number }) {
+    const ringCount = !complete ? 1 : skinId === 'mint' || skinId === 'rainbow' ? 3 : skinId === 'classic-fx' ? 1 : 2
+    for (let k = 0; k < ringCount && fx.rings < 24; k++) {
+      const p = (phase + k * .22) % 1
+      const r = .46 + p * (complete ? 1.18 : .76)
+      this.place(this.rings, fx.rings, cx, cy + p * .14 + k * .04, cz, r, 1, r * .79)
+      this.rings.setColorAt(fx.rings++, skinId === 'classic-fx' ? palette[colorIndex] : this.effectParticleColor(skinId, colorIndex, seed + k * 2))
+    }
+  }
+
+  private effectParticleColor(skinId: string, colorIndex: number, seed: number) {
+    if (skinId === 'sun') return sunColors[seed % sunColors.length]
+    if (skinId === 'mint') return mintColors[seed % mintColors.length]
+    if (skinId === 'berry') return berryColors[seed % berryColors.length]
+    if (skinId === 'rainbow') return rainbowColors[seed % rainbowColors.length]
+    if (skinId === 'stars') return starColors[seed % starColors.length]
+    return classicColors[seed % classicColors.length]
+  }
+
   private studyAngle(now: number) {
     const angle = this.host.dataset.studyAngle
     return angle ? Number(angle) : now * .0011
@@ -757,6 +1086,15 @@ export class Garden {
 }
 
 const dummyGold = new T.Color('#ffef9b')
+const accGold = new T.Color('#ffbd33')
+const accVisor = new T.Color('#1a2c44')
+const accPanda = new T.Color('#272b36')
+const classicColors = ['#ffef9b', '#fff9e7'].map(c => new T.Color(c))
+const sunColors = ['#ffb82e', '#ff6e1a', '#fff5b8'].map(c => new T.Color(c))
+const mintColors = ['#14e8cc', '#72ffeb', '#00b4d8', '#e6fffb'].map(c => new T.Color(c))
+const berryColors = ['#ff2e93', '#ff7bc2', '#c054ff', '#ffe6f4'].map(c => new T.Color(c))
+const rainbowColors = ['#ff3366', '#ff9f1c', '#ffe63b', '#22e58b', '#29a8ff', '#a855ff'].map(c => new T.Color(c))
+const starColors = ['#ffd43b', '#fffbe0', '#ffaa22'].map(c => new T.Color(c))
 const mysteryBody = new T.Color('#6c62b5')
 const mysteryShade = new T.Color('#4c448f')
 const mysteryBlush = new T.Color('#ffd88a')

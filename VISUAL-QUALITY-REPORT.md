@@ -34,4 +34,4 @@
 
 ## 4. Approval Gate Status
 
-- The Level 1–2 opening art benchmark remains preserved. Propagating opening-grade architectural props across Levels 3–7 remains gated on owner review.
+- Levels 1–2 remain the opening art benchmark, and the owner approved propagating the opening Color Garden architecture (honey-limestone terraces, fountain, timber footbridge, moss, lily pads, jade lagoon) across all of World 1 (Levels 1–7) in commit `0c88a18`. Tidepool (8–14) and Cloud Orchard (15–20) maintain their distinct world environments.

@@ -138,4 +138,21 @@ test('mystery levels preserve front visibility and strategic levels resist blind
   }
 })
 
+test('multi-category cosmetics, milestone eligibility, and save compatibility normalize safely', () => {
+  const legacy = JSON.stringify({ version: 1, completed: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], owned: ['sun', 'robot', 'crystal', 'sun'], equipped: 'rainbow', equippedCharacter: 'golden', equippedMagnet: 'crystal' })
+  const migrated = readSave(legacy, 20)
+  assert.equal(migrated.recovered, false)
+  assert.equal(migrated.data.coins, 40) // 10*40 - (120+120+120) = 40, duplicate 'sun' ignored
+  assert.deepEqual(migrated.data.owned, ['sun', 'robot', 'crystal'])
+  assert.equal(migrated.data.equipped, 'rainbow') // unlocked by 5-shape milestone
+  assert.equal(migrated.data.equippedCharacter, 'golden') // unlocked by 10-shape milestone
+  assert.equal(migrated.data.equippedMagnet, 'crystal')
+
+  const unearned = readSave(JSON.stringify({ version: 1, completed: [1, 2], equipped: 'rainbow', equippedCharacter: 'robot', equippedMagnet: 'crystal' }), 20)
+  assert.equal(unearned.data.coins, 80)
+  assert.equal(unearned.data.equipped, undefined)
+  assert.equal(unearned.data.equippedCharacter, undefined)
+  assert.equal(unearned.data.equippedMagnet, undefined)
+})
+
 

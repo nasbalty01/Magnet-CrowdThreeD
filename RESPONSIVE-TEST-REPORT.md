@@ -24,13 +24,13 @@ All **17 required viewports** passed strict automated checks on **Level 1 (`Firs
 - **`tests/v030.mjs`:** Passed mid-flight orientation resize (`390×844 -> 844×390`), queue advancement/undo on Level 20, replay reward idempotency, and distinct Tidepool & Cloud Orchard captures.
 - **CrazyGames SDK Build:** `npm.cmd run build -- --mode crazygames --outDir dist-crazygames` succeeded cleanly.
 
-## 3. Level 20 (360-Figure) Performance Benchmark (`1366×768`, throttled network)
+## 3. Level 20 (360-Figure) Performance Benchmark (`1366×768`, throttled network — Commit `0c88a18`)
 
-- **Time to playable:** `1,417 ms`
-- **Transfer size:** `214,687 bytes`
-- **Idle RAF callbacks:** `44.5 fps` (`maxFrameMs: 50 ms`)
-- **Active 20-figure pull:** `109` frames over `2,323 ms` (`maxFrameMs: 64 ms`, `0 / 360 -> 20 / 360`)
-- **JS Heap:** `12.75 MB`
+- **Time to playable:** `1,395 ms`
+- **Transfer size:** `216,981 bytes`
+- **Idle RAF callbacks:** `46.4 fps` (`maxFrameMs: 50 ms`)
+- **Active 20-figure pull:** `113` frames over `2,319 ms` (`maxFrameMs: 55 ms`, `0 / 360 -> 20 / 360`)
+- **JS Heap:** `15.43 MB`
 
 ## 4. Remaining Device Coverage Pending
 

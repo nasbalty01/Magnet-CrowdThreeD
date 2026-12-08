@@ -120,9 +120,29 @@ export function horseshoe(shadow: T.Texture, reflective: T.Texture) {
   const shadowGeometry = new T.PlaneGeometry(1.83, 1.61).rotateX(-Math.PI / 2)
   const shade = new T.MeshBasicMaterial({ map: shadow, transparent: true, depthWrite: false, opacity: .84 })
   const materials = new Map<string, T.MeshPhysicalMaterial>()
-  return (color: string) => {
+  let activeSkin = 'classic-mag'
+  const applyMaterialSkin = (mat: T.MeshPhysicalMaterial, color: string, skinId: string) => {
+    mat.color.set(color)
+    if (skinId === 'crystal') {
+      mat.roughness = .06; mat.clearcoat = 1; mat.clearcoatRoughness = .04; mat.metalness = .18; mat.envMapIntensity = 1.85; mat.emissive.set(color); mat.emissiveIntensity = .14
+    } else if (skinId === 'gold-trim') {
+      mat.roughness = .18; mat.clearcoat = .85; mat.clearcoatRoughness = .12; mat.metalness = .32; mat.envMapIntensity = 1.35; mat.emissive.set(0xffd24a); mat.emissiveIntensity = .06
+    } else if (skinId === 'neon') {
+      mat.roughness = .20; mat.clearcoat = .75; mat.clearcoatRoughness = .15; mat.metalness = .12; mat.envMapIntensity = 1.1; mat.emissive.set(color); mat.emissiveIntensity = .44
+    } else if (skinId === 'candy') {
+      mat.roughness = .05; mat.clearcoat = 1; mat.clearcoatRoughness = .04; mat.metalness = .02; mat.envMapIntensity = 1.55; mat.emissive.set(color); mat.emissiveIntensity = .09
+    } else {
+      mat.roughness = .24; mat.clearcoat = .63; mat.clearcoatRoughness = .23; mat.metalness = .16; mat.envMapIntensity = .91; mat.emissive.set(0x000000); mat.emissiveIntensity = 0
+    }
+    mat.needsUpdate = true
+  }
+  const make = (color: string) => {
     const model = new T.Group()
-    if (!materials.has(color)) materials.set(color, new T.MeshPhysicalMaterial({ color, roughness: .24, clearcoat: .63, clearcoatRoughness: .23, metalness: .16, envMap: reflective, envMapIntensity: .91 }))
+    if (!materials.has(color)) {
+      const mat = new T.MeshPhysicalMaterial({ color, roughness: .24, clearcoat: .63, clearcoatRoughness: .23, metalness: .16, envMap: reflective, envMapIntensity: .91 })
+      applyMaterialSkin(mat, color, activeSkin)
+      materials.set(color, mat)
+    }
     place(model, shadowGeometry, shade, .055, -.01, .095)
     place(model, body, materials.get(color)!, 0, .1, 0)
     place(model, plate, band, 0, .364, .391)
@@ -133,6 +153,32 @@ export function horseshoe(shadow: T.Texture, reflective: T.Texture) {
     }
     return model
   }
+  make.applySkin = (skinId: string) => {
+    activeSkin = skinId
+    for (const [color, mat] of materials) applyMaterialSkin(mat, color, skinId)
+    if (skinId === 'crystal') {
+      chrome.color.setHex(0xe2fbff); chrome.metalness = .38; chrome.roughness = .07; chrome.envMapIntensity = 1.75
+      band.color.setHex(0xbbeeff); band.metalness = .50; band.roughness = .10
+      plaque.color.setHex(0x215878)
+    } else if (skinId === 'gold-trim') {
+      chrome.color.setHex(0xffe066); chrome.metalness = .88; chrome.roughness = .12; chrome.envMapIntensity = 1.5
+      band.color.setHex(0xffd24a); band.metalness = .86; band.roughness = .14
+      plaque.color.setHex(0x52340f)
+    } else if (skinId === 'neon') {
+      chrome.color.setHex(0x1b2336); chrome.metalness = .28; chrome.roughness = .45; chrome.envMapIntensity = .9
+      band.color.setHex(0x88fff2); band.metalness = .55; band.roughness = .16
+      plaque.color.setHex(0x101626)
+    } else if (skinId === 'candy') {
+      chrome.color.setHex(0xfff6ea); chrome.metalness = .06; chrome.roughness = .16; chrome.envMapIntensity = 1.25
+      band.color.setHex(0xffb4ca); band.metalness = .35; band.roughness = .14
+      plaque.color.setHex(0x4c1d38)
+    } else {
+      chrome.color.setHex(0xf0f8ff); chrome.metalness = .62; chrome.roughness = .18; chrome.envMapIntensity = 1.25
+      band.color.setHex(0xdcb06a); band.metalness = .66; band.roughness = .20
+      plaque.color.setHex(0x183f42)
+    }
+  }
+  return make
 }
 
 export function contactTexture() {

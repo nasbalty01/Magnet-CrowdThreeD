@@ -7,8 +7,8 @@ import { colors, districtOf, levels, names } from './levels.ts'
 import { formationPoint } from './formations.ts'
 import { isLocked, move, outcome, rack, size, solve, start, witness } from './rules.ts'
 import type { State } from './rules.ts'
-import { cosmetics, fresh, readSave, SAVE_KEY } from './save.ts'
-import type { Save, Settings } from './save.ts'
+import { allCosmetics, collectionMilestones, equippedFor, fresh, isCosmeticUnlocked, readSave, SAVE_KEY } from './save.ts'
+import type { CosmeticCategory, CosmeticItem, Save, Settings } from './save.ts'
 import { gameplay, initPlatform, loadingDone, storage } from './platform.ts'
 import { Sound } from './audio.ts'
 import { CoinFlight } from './reward.ts'
@@ -43,6 +43,9 @@ let moves: number[] = []
 const history: State[] = []
 let dailyKey = ''
 let pendingPurchase = ''
+let shopTab: CosmeticCategory = 'effect'
+let previewId = ''
+let galleryLevelId = 0
 const districts = [
   { name: 'Color Garden', start: 1, end: 7 },
   { name: 'Tidepool', start: 8, end: 14 },
@@ -133,7 +136,13 @@ function applySettings() {
     garden.reduced = reduced
     garden.symbols = settings.symbols
     garden.setQuality(settings.quality)
-    garden.setTrail(cosmetics.find(item => item.id === saved.equipped)?.color)
+    const fxId = equippedFor(saved, 'effect')
+    garden.setCosmetics(
+      equippedFor(saved, 'character'),
+      equippedFor(saved, 'magnet'),
+      fxId,
+      allCosmetics.find(item => item.id === fxId)?.color,
+    )
   }
   const audio = get('sound')
   audio.innerHTML = icon(settings.master ? 'sound' : 'mute')
@@ -228,7 +237,9 @@ function display(next: string, title: string, content: string, glyph = '') {
   restoreWallet()
   route = next
   app.classList.toggle('hero-view', next === 'home' || next === 'win' || next === 'worlds')
+  app.classList.toggle('showcase-view', next === 'shop' || next === 'shape-detail')
   garden?.setHome(next === 'win')
+  if (next !== 'shop' && next !== 'shape-detail') garden?.setShowcase(null)
   sound.theme(next === 'home' || next === 'worlds' ? 0 : level.id <= 2 ? 4 : districtOf(level.id) + 1)
   sheet.className = 'sheet-' + next
   const routeIcons: Record<string,string> = {
@@ -259,20 +270,21 @@ function dismiss() {
   restoreWallet()
   if (sheet.open) sheet.close()
   route = ''
-  app.classList.remove('hero-view')
+  app.classList.remove('hero-view', 'showcase-view')
   garden?.setAtlas(false)
   garden?.setHome(false)
+  garden?.setShowcase(null)
   sound.theme(level.id <= 2 ? 4 : districtOf(level.id) + 1)
   updateLifecycle()
 }
 
-function nextFormation(id: number) {
+function nextFormation(id: number, cls = 'formation-preview') {
   const preview = levels[id - 1]
   const dots = preview.lanes.flatMap((lane, column) => lane.map((color, index) => {
     const { x, z, scale } = formationPoint(preview, column, index)
     return '<circle cx="' + x + '" cy="' + z + '" r="' + (.25 * scale) + '" fill="' + colors[color].hex + '"/>'
   })).join('')
-  return '<svg class="formation-preview" viewBox="-3.2 -3.1 6.4 5.8" aria-hidden="true">' + dots + '</svg>'
+  return '<svg class="' + cls + '" viewBox="-3.2 -3.1 6.4 5.8" aria-hidden="true">' + dots + '</svg>'
 }
 
 function showOutcome() {
@@ -286,7 +298,11 @@ function showOutcome() {
     const trophy = '<div class="trophy-display"><span class="trophy-friend">' + buddy('#f86478', true) + '</span><img class="trophy-art" width="640" height="640" src="./victory-trophy.webp" alt=""><span class="trophy-friend">' + buddy('#44bafa', true) + '</span></div>'
     const stats = '<div class="victory-reward" id="reward-source"><img src="./coin-token.svg" alt=""><strong>' + (reward ? '+' + reward : size(level) + ' figures') + '</strong>' + (reward ? '<span>Coins</span>' : '<span>Replay</span>') + '</div>'
     const finaleNote = !dailyKey && level.id === levels.length ? '<p class="victory-note finale-note">Campaign Complete! All ' + size(level) + ' Grand Butterfly figures collected.</p>' : ''
-    display('win', 'Level Complete', '<div class="confetti" aria-hidden="true">' + pieces + '</div>' + stats + finaleNote + (chain > 1 ? '<p class="victory-note">Chain reaction! ' + chain + ' magnets fired together.</p>' : '') + (opened ? '<p class="victory-note">' + opened.name + ' unlocked</p>' : '') + '<div class="victory-actions">' + next + action('restart', icon('undo') + '<span>Replay</span>') + '</div>', trophy)
+    const firstClearShape = !dailyKey && reward > 0
+    const milestoneHit = firstClearShape ? collectionMilestones.find(m => m.count === saved.completed.length) : undefined
+    const shapeUnlockNote = firstClearShape ? '<div class="shape-unlock-pill">' + nextFormation(level.id) + '<span><strong>New Shape Collected!</strong><small>' + names[level.id - 1] + ' added to gallery (' + saved.completed.length + '/20)</small></span></div>' : ''
+    const milestoneNote = milestoneHit ? '<p class="victory-note milestone-note">Milestone: ' + milestoneHit.title + ' — Unlocked ' + milestoneHit.rewardName + '!</p>' : ''
+    display('win', 'Level Complete', '<div class="confetti" aria-hidden="true">' + pieces + '</div>' + stats + shapeUnlockNote + milestoneNote + finaleNote + (chain > 1 ? '<p class="victory-note">Chain reaction! ' + chain + ' magnets fired together.</p>' : '') + (opened ? '<p class="victory-note">' + opened.name + ' unlocked</p>' : '') + '<div class="victory-actions">' + next + action('restart', icon('undo') + '<span>Replay</span>') + '</div>', trophy)
     wallet.classList.add('victory-wallet')
     sheet.append(wallet)
     if (reward) coinFlight.start(sheet, get('reward-source'), get('coins'), reward, saved.coins, app.classList.contains('reduced'), step => sound.play('coin', step))
@@ -486,9 +502,26 @@ function menu(next: string, district?: typeof districts[number]) {
     display('worlds', 'World map', atlas + '<div class="world-legend ' + (lost ? '' : 'atlas-controls') + '">' + stops + '</div><div class="sheet-buttons inline atlas-actions">' + action('levels', 'All levels', true) + action('resume', 'Back to puzzle') + '</div>')
   }
   if (next === 'collection') {
-    const unlocked = [...saved.completed].sort((a, b) => a - b)
-    const items = unlocked.map(id => '<div class="collection-item">' + nextFormation(id) + '<strong>' + names[id - 1] + '</strong>' + (id === 20 ? '<small>Grand memento</small>' : '') + '</div>').join('')
-    display('collection', 'Garden collection', '<div class="preview-strip" style="--paint:#f35478">' + buddy('#f7a64b') + magnet('●') + buddy('#36b5ec') + '</div><p>' + unlocked.length + ' / 20 garden mementos unlocked</p>' + (items ? '<div class="collection-grid">' + items + '</div>' : '<p>Complete a puzzle to earn your first garden memento.</p>') + '<div class="sheet-buttons">' + action('home', 'Back home', true) + '</div>')
+    const count = saved.completed.length
+    const nextMilestone = collectionMilestones.find(m => count < m.count)
+    const milestoneBar = '<div class="milestone-strip"><div class="milestone-head"><strong>' + count + ' / 20 Shapes Collected</strong><span>' + (nextMilestone ? 'Next (' + nextMilestone.count + '/20): ' + nextMilestone.title + ' → ' + nextMilestone.rewardName : 'Grand Collector Complete!') + '</span></div><div class="milestone-badges">' + collectionMilestones.map(m => '<span class="milestone-pip' + (count >= m.count ? ' earned' : '') + '" title="' + m.title + ': ' + m.rewardName + '">' + m.count + ' · ' + m.title.split(' ')[0] + '</span>').join('') + '</div></div>'
+    const items = levels.map(item => {
+      const done = saved.completed.includes(item.id)
+      const worldName = districts[districtOf(item.id)].name
+      return '<button type="button" class="collection-item ' + (done ? 'unlocked' : 'locked') + '" data-gallery-level="' + item.id + '"><span class="collection-badge">' + (done ? 'Collected' : 'Locked') + '</span>' + nextFormation(item.id, done ? 'formation-preview' : 'formation-silhouette') + '<strong>' + names[item.id - 1] + '</strong><small>Lv ' + item.id + ' · ' + size(item) + ' figs · ' + worldName + '</small></button>'
+    }).join('')
+    display('collection', 'Shape Gallery', milestoneBar + '<div class="collection-grid">' + items + '</div><div class="sheet-buttons">' + action('home', 'Back home', true) + '</div>')
+  }
+  if (next === 'shape-detail' && galleryLevelId) {
+    const item = levels[galleryLevelId - 1]
+    const worldName = districts[districtOf(item.id)].name
+    display('shape-detail', names[item.id - 1], '<div class="showcase-spacer" aria-hidden="true"></div><div class="showcase-panel"><p class="detail-meta">Level ' + item.id + ' · ' + worldName + ' · ' + size(item) + ' figures</p><div class="sheet-buttons inline">' + action('replay-gallery', icon('undo') + 'Replay Level', true) + action('collection', 'Back to gallery') + '</div></div>')
+    garden?.setShowcase({ kind: 'formation', level: item })
+  }
+  if (next === 'shape-locked' && galleryLevelId) {
+    const item = levels[galleryLevelId - 1]
+    const worldName = districts[districtOf(item.id)].name
+    display('shape-locked', names[item.id - 1], nextFormation(item.id, 'formation-silhouette detail-silhouette') + '<p>Complete <strong>Level ' + item.id + '</strong> (' + worldName + ') to unlock this ' + size(item) + '-figure formation in your gallery.</p><div class="sheet-buttons inline">' + action('continue', 'Play Level ' + continuationLevel(), true) + action('collection', 'Back to gallery') + '</div>', icon('lock'))
   }
   if (next === 'daily') {
     const date = today()
@@ -497,13 +530,27 @@ function menu(next: string, district?: typeof districts[number]) {
     display('daily', 'Daily Challenge', '<div class="daily-preview">' + nextFormation(id) + '<div><strong>' + names[id - 1] + '</strong><span class="shop-balance"><img src="./coin-token.svg" alt="">' + (cleared ? 'Reward collected' : '30 coins on first clear') + '</span></div></div><div class="sheet-buttons">' + action('daily-play', cleared ? 'Replay today’s puzzle' : 'Play challenge', true) + action('home', 'Back home') + '</div>')
   }
   if (next === 'shop') {
-    const items = cosmetics.map(item => {
-      const owned = saved.owned?.includes(item.id)
-      const equipped = item.id === saved.equipped
-      const unaffordable = !owned && saved.coins < item.cost
-      return '<article class="shop-item' + (unaffordable ? ' unaffordable' : '') + '" style="--paint:' + item.color + '"><span class="spark-preview" aria-hidden="true">' + icon('spark') + '</span><strong>' + item.name + '</strong><button class="secondary' + (unaffordable ? ' unaffordable' : '') + '" data-style="' + item.id + '"' + (equipped ? ' disabled' : '') + '>' + (equipped ? 'Equipped' : owned ? 'Equip' : '<img src="./coin-token.svg" alt="">' + item.cost + ' coins') + '</button></article>'
+    const categoryItems = allCosmetics.filter(item => item.category === shopTab)
+    const equippedId = equippedFor(saved, shopTab)
+    const activePreviewId = categoryItems.some(i => i.id === previewId) ? previewId : equippedId
+    const previewItem = categoryItems.find(i => i.id === activePreviewId) ?? categoryItems[0]
+    const equippedItem = categoryItems.find(i => i.id === equippedId) ?? categoryItems[0]
+    const tabs = ([['effect', 'Effects'], ['character', 'Characters'], ['magnet', 'Magnets']] as const).map(([cat, label]) =>
+      '<button type="button" class="shop-tab' + (shopTab === cat ? ' active' : '') + '" data-shop-tab="' + cat + '">' + label + '</button>',
+    ).join('')
+    const items = categoryItems.map(item => {
+      const unlocked = isCosmeticUnlocked(saved, item)
+      const isEquipped = item.id === equippedId
+      const isPreviewing = item.id === previewItem.id
+      const milestoneLocked = item.milestone !== undefined && !unlocked
+      const unaffordable = !unlocked && !milestoneLocked && saved.coins < item.cost
+      const actionLabel = isEquipped ? 'Equipped' : unlocked ? (item.free ? 'Restore Classic' : 'Equip') : milestoneLocked ? icon('lock') + item.milestone + ' shapes' : '<img src="./coin-token.svg" alt="">' + item.cost + ' coins'
+      return '<article class="shop-item' + (isEquipped ? ' is-equipped' : '') + (isPreviewing ? ' is-previewing' : '') + (unaffordable ? ' unaffordable' : '') + (milestoneLocked ? ' milestone-locked' : '') + '" style="--paint:' + item.color + '"><div class="shop-item-head"><span class="spark-preview" aria-hidden="true">' + icon(item.category === 'character' ? 'crowd' : item.category === 'magnet' ? 'reward' : 'spark') + '</span><div><strong>' + item.name + '</strong><small>' + item.desc + '</small></div></div><div class="shop-item-actions"><button type="button" class="secondary preview-btn" data-preview="' + item.id + '">' + (isPreviewing ? 'Previewing' : 'Preview') + '</button><button type="button" class="secondary' + (unaffordable ? ' unaffordable' : '') + '" data-style="' + item.id + '"' + (isEquipped || milestoneLocked ? ' disabled' : '') + '>' + actionLabel + '</button></div></article>'
     }).join('')
-    display('shop', 'Spark shop', '<p class="shop-subtitle">Customize your magnetic flight trails and arrival bursts.</p><p class="shop-balance"><img src="./coin-token.svg" alt="">' + saved.coins + ' coins</p><div class="shop-list">' + items + '</div><div class="sheet-buttons">' + action('home', 'Back home', true) + '</div>')
+    const compareBar = '<div class="showcase-compare"><span>Preview: <strong>' + previewItem.name + '</strong></span><span>Equipped: <strong>' + equippedItem.name + '</strong></span></div>'
+    const restoreBtn = !equippedItem.free ? '<button type="button" class="secondary" data-action="restore-classic">Restore Classic</button>' : ''
+    display('shop', 'Customize', '<div class="showcase-spacer" aria-hidden="true"></div><div class="showcase-panel"><div class="shop-header-row"><p class="shop-balance"><img src="./coin-token.svg" alt="">' + saved.coins + ' coins</p>' + compareBar + '</div><div class="shop-tabs" role="tablist">' + tabs + '</div><div class="shop-list">' + items + '</div><div class="sheet-buttons inline">' + action('continue', 'Play with This Style', true) + restoreBtn + action('home', 'Back home') + '</div></div>')
+    garden?.setShowcase({ kind: shopTab, skinId: previewItem.id })
   }
   if (next === 'help') display('help', 'How to play', '<div class="help-demo" style="--paint:#f35478"><figure>' + magnet('●') + '<figcaption>Tap a magnet</figcaption></figure>' + icon('arrow') + '<figure>' + buddy('#f15a78') + '<figcaption>Pull matching figures</figcaption></figure>' + icon('arrow') + '<figure>' + magnet('✦') + '<figcaption>Clear a slot</figcaption></figure></div><p>Front figures move first. Leave room for magnets waiting on a match.</p><div class="sheet-buttons">' + action('resume', 'Try it', true) + back + '</div>')
   if (next === 'settings') {
@@ -545,17 +592,42 @@ app.addEventListener('click', event => {
     if (district && saved.current >= district.start) menu('levels', district)
     return
   }
+  if (button.dataset.galleryLevel) {
+    galleryLevelId = Number(button.dataset.galleryLevel)
+    menu(saved.completed.includes(galleryLevelId) ? 'shape-detail' : 'shape-locked')
+    return
+  }
+  if (button.dataset.shopTab) {
+    shopTab = button.dataset.shopTab as CosmeticCategory
+    previewId = ''
+    menu('shop')
+    return
+  }
+  if (button.dataset.preview) {
+    previewId = button.dataset.preview
+    menu('shop')
+    return
+  }
   if (button.dataset.style) {
-    const item = cosmetics.find(candidate => candidate.id === button.dataset.style)
+    const item = allCosmetics.find(candidate => candidate.id === button.dataset.style)
     if (!item) return
-    if (saved.owned?.includes(item.id)) {
-      saved.equipped = item.id
+    const equipItem = (it: CosmeticItem) => {
+      if (it.category === 'character') saved.equippedCharacter = it.free ? undefined : it.id
+      else if (it.category === 'magnet') saved.equippedMagnet = it.free ? undefined : it.id
+      else saved.equipped = it.free ? undefined : it.id
+    }
+    if (isCosmeticUnlocked(saved, item)) {
+      equipItem(item)
+      previewId = item.id
       applySettings()
       persist()
       menu('shop')
+    } else if (item.milestone !== undefined) {
+      notify('Collect ' + item.milestone + ' shapes in Shape Gallery to unlock ' + item.name + '.')
     } else if (saved.coins >= item.cost) {
       pendingPurchase = item.id
-      display('purchase', 'Unlock ' + item.name + '?', '<p>Spend ' + item.cost + ' coins on a new collection spark.</p><div class="sheet-buttons">' + action('buy-style', 'Unlock spark', true) + action('shop', 'Cancel') + '</div>', magnet('✦'))
+      const btnLabel = item.category === 'effect' ? 'Unlock spark' : 'Unlock style'
+      display('purchase', 'Unlock ' + item.name + '?', '<p>Spend ' + item.cost + ' coins on <strong>' + item.name + '</strong> (' + item.desc + ').</p><div class="sheet-buttons">' + action('buy-style', btnLabel, true) + action('shop', 'Cancel') + '</div>', magnet('✦'))
     } else {
       display('insufficient-coins', 'A few more coins', '<p>' + item.name + ' costs ' + item.cost + ' coins. You have ' + saved.coins + '.</p><div class="sheet-buttons">' + action('shop', 'Back to shop', true) + '</div>')
     }
@@ -573,23 +645,35 @@ app.addEventListener('click', event => {
       dismiss()
       showOutcome()
     }
+  } else if (actionName === 'replay-gallery' && galleryLevelId) begin(galleryLevelId)
+  else if (actionName === 'restore-classic') {
+    if (shopTab === 'character') saved.equippedCharacter = undefined
+    else if (shopTab === 'magnet') saved.equippedMagnet = undefined
+    else saved.equipped = undefined
+    previewId = ''
+    applySettings()
+    persist()
+    menu('shop')
   } else if (actionName === 'next') begin(Math.min(level.id + 1, levels.length))
   else if (actionName === 'restart') begin(level.id, dailyKey)
   else if (actionName === 'daily-play') {
     const date = today()
     begin(dailyLevel(date), date)
   } else if (actionName === 'buy-style') {
-    const item = cosmetics.find(candidate => candidate.id === pendingPurchase)
+    const item = allCosmetics.find(candidate => candidate.id === pendingPurchase)
     pendingPurchase = ''
-    if (item && !saved.owned?.includes(item.id) && saved.coins >= item.cost) {
+    if (item && item.cost > 0 && !saved.owned?.includes(item.id) && saved.coins >= item.cost) {
       saved.coins -= item.cost
       saved.owned = [...(saved.owned ?? []), item.id]
-      saved.equipped = item.id
+      if (item.category === 'character') saved.equippedCharacter = item.id
+      else if (item.category === 'magnet') saved.equippedMagnet = item.id
+      else saved.equipped = item.id
+      previewId = item.id
       sound.play('win')
       applySettings()
       persist()
       render()
-      display('spark-unlocked', item.name + ' unlocked', '<div class="unlocked-spark" style="--paint:' + item.color + '" aria-hidden="true"><span class="spark-preview">' + icon('spark') + '</span></div><p>Your new collection sparks are equipped.</p><div class="sheet-buttons">' + action('shop', 'Back to shop', true) + '</div>')
+      display('spark-unlocked', item.name + ' unlocked', '<div class="unlocked-spark" style="--paint:' + item.color + '" aria-hidden="true"><span class="spark-preview">' + icon(item.category === 'character' ? 'crowd' : item.category === 'magnet' ? 'reward' : 'spark') + '</span></div><p>' + item.name + ' is now equipped and active in gameplay.</p><div class="sheet-buttons inline">' + action('continue', 'Play with This Style', true) + action('shop', 'Back to shop') + '</div>')
     }
   }
   else if (actionName === 'undo') undo()
