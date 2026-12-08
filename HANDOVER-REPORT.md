@@ -33,9 +33,16 @@ At handover, the project was an unversioned local workspace (`E:\GapPanicGame`) 
    - Fixed desktop `Collected` pill overlapping the back of the crowd, portrait/tablet docked badges overlapping Row 1 magnets, mobile landscape World Map island collisions, Settings modal scrolling at `1366×768`, Levels modal locked-pill contrast, Spark Shop description/unaffordable states, plural reserve copy, and Level 20 finale celebration copy.
 4. **Automated Verification:** Passed `npm run verify`, `npm test`, `npm run build`, CrazyGames SDK build (`dist-crazygames`), `tests/review-pages.mjs`, 17-viewport `tests/browser.mjs`, `tests/owner-slice.mjs`, `tests/v030.mjs`, and `tests/audio-lifecycle.mjs`.
 
-## 3. Pending Work & Next Priorities
+## 3. Subsequent Production Batches Completed
 
-1. **Owner review of the updated puzzle curve** on the live GitHub Pages preview after re-running the manual Pages workflow.
-2. **Independent player testing** on real iOS Safari and Android Chrome devices (touch ergonomics, native audio playback, thermal/FPS behavior).
-3. **Owner approval on opening-art propagation** before upgrading Levels 3–20 environments to match the Level 1–2 terrace/stone benchmark.
-4. **Subjective audio listening pass** and optional expansion of Spark Shop / cosmetic progression once core retention is validated.
+- **P0 Batch A (`ede784d`):** Adaptive mobile complete-world composition for Tidepool (coastal shallows, upper/lower pierheads, shells/starfish, tucked coral) and Cloud Orchard (top/side/bottom sky cloud banks & corner crystals); 0.9s interruptible world reveal on district change; enchanted amethyst mystery figures with golden star crests; interactive lock-key highlight on tap; active-pull color-upload optimization.
+- **P0 Batch B (`20f7eda`):** World-themed physical docking sockets (Color Garden jade/gold benchmark preserved, Tidepool ocean-teal/coral ceramic, Cloud Orchard amethyst/celestial gold); upgraded chrome magnet poles & glossy toy sheen; pop-out coin emergence & wallet glow; pentatonic arrival cascade, richer chain shimmer, and locked-magnet double-knock SFX.
+- **P1 Batch C (`efb4f52`):** World Map island-first layout (3D islands visible above compact labels); real solver-backed formation previews in Level Selection; custom gaming toggle switches, golden-knob sliders, and beveled selector in Settings; animated Spark Shop previews & Failure medallion halo.
+- **Batch D (Current):** Added automated regression coverage for mystery 2-cohort visibility, strategic leftmost resistance, Level Selection formation previews, and Level 20 touch-first guidance (`tests/rules.test.mjs` 9/9 pass, `tests/review-pages.mjs` pass); verified CrazyGames SDK build (`dist-crazygames`) and mock SDK lifecycle (`tests/platform.mjs` pass); added physical-device smoke-test checklist to `PLAYER-TESTING-PLAN.md`.
+
+## 4. Pending Work & Next Priorities
+
+1. **Owner live playtest & approval** on physical Android/iOS + desktop after triggering the manual Pages workflow for the Batch D commit.
+2. **Independent human player testing** (10–15 casual puzzle players per `PLAYER-TESTING-PLAN.md`) and subjective audio listening evaluation on phone speakers & headphones.
+3. **Owner approval on opening-art propagation** before upgrading Levels 3–7 environments to match the Level 1–2 terrace/stone benchmark.
+4. **Batch E (Intentionally Deferred until human validation):** Campaign expansion beyond 20 levels, expanded cosmetic economy, and CrazyGames store submission.

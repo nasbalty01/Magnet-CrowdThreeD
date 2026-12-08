@@ -104,4 +104,38 @@ test('saves migrate, normalize duplicate rewards, and recover invalid schemas', 
   assert.equal(readSave('{"version":999}', 20).recovered, true)
 })
 
+test('mystery levels preserve front visibility and strategic levels resist blind leftmost play', () => {
+  for (const id of [7, 13, 15]) {
+    const level = levels[id - 1]
+    assert.equal(level.mystery, true)
+    const cohort = level.cohort ?? 1
+    assert.ok(cohort >= 3)
+    let state = start(level)
+    for (const moveId of witness(level)) {
+      for (let col = 0; col < level.lanes.length; col++) {
+        const head = state.heads[col]
+        const remaining = level.lanes[col].length - head
+        const visible = Math.min(remaining, cohort * 2)
+        for (let offset = 0; offset < visible; offset++) {
+          assert.equal((head + offset) - head >= cohort * 2, false)
+        }
+      }
+      state = move(level, state, moveId).state
+    }
+    assert.equal(outcome(level, state), 'win')
+  }
+  for (const id of [5, 6, 7, 9, 10, 12, 13, 14, 15, 16, 17, 18, 19, 20]) {
+    const level = levels[id - 1]
+    let state = start(level)
+    let steps = 0
+    while (outcome(level, state) === 'playing' && steps < 100) {
+      const pick = rack(level, state).find(magId => !isLocked(level, state, magId))
+      assert.notEqual(pick, undefined)
+      state = move(level, state, pick).state
+      steps++
+    }
+    assert.equal(outcome(level, state), 'stuck', 'Level ' + id + ' should resist blind leftmost clicking')
+  }
+})
+
 

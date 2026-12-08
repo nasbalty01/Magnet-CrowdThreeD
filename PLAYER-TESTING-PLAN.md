@@ -33,3 +33,16 @@
 - **Zero** unrecoverable confusion on locked magnets or mystery rows.
 - **< 20%** players describing Levels 5–12 as "mindless / just tapping any color" AND **< 20%** abandoning due to perceived unfairness.
 - Native iOS Safari & Android Chrome confirm smooth 60 fps (or stable 30+ fps on low-end devices) and clean audio focus handling.
+
+## 5. Owner Manual Physical-Device & Live Smoke-Test Checklist
+
+Run this 5-minute check on the live GitHub Pages URL (`https://nasbalty01.github.io/Magnet-CrowdThreeD/`) after triggering `workflow_dispatch`:
+
+- **Build Verification:** Confirm `https://nasbalty01.github.io/Magnet-CrowdThreeD/build-info.json` matches the latest `main` commit hash.
+- **Physical Android Chrome & iPhone Safari (Portrait & Landscape):**
+  - Tap Level 1–3: verify comfortable touch targets, visible character travel arcs, coin flight into wallet, and audio wake on first tap.
+  - Check **Tidepool (Level 8–9)** and **Cloud Orchard (Level 15 / Level 20)** in portrait: verify complete miniature island visibility (no cropped piers or flat empty bottom void) and world-themed docking sockets.
+  - Rotate device mid-pull and during coin flight: confirm camera reframes cleanly without losing progress or misplacing coins.
+  - Background the browser tab / lock screen, then return: confirm music suspends and resumes cleanly.
+- **Desktop Chrome / Edge & CrazyGames-Sized Embed (`907×510`):**
+  - Verify World Map (3D islands visible above compact labels), Level Selection (real formation previews), Settings (custom pill toggles & sliders with no scrollbar), Mystery Level 7 (amethyst mystery capsules + golden stars), Locked Level 9 (key badge + gold pulse on tap), and reload persistence.

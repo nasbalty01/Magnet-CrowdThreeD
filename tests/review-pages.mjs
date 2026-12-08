@@ -64,6 +64,7 @@ try {
     assert.equal(await page.locator('#sheet [data-district]:disabled').count(),2)
     await page.locator('#sheet [data-district="1"]').click()
     await snap('levels')
+    assert.ok(await page.locator('#sheet .level-choice .formation-preview').count() >= 7)
     await press('resume')
     await page.getByRole('button',{name:'Magnet Crowd 3D home'}).click()
     await press('collection')
@@ -130,7 +131,24 @@ try {
   await store.reload()
   assert.equal(await store.locator('#coins').textContent(),'120')
   await store.close()
-  await writeFile(output + '/review-pages-results.json',JSON.stringify({prefix,browser:browser.version(),checks,purchase:{coinsAfter:reward.coins,equipped:reward.equipped}},null,2)+'\n')
+  const guidance = await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce',hasTouch:true})
+  await guidance.addInitScript(()=>{
+    if (!localStorage.getItem('magnet-crowd-save')) {
+      localStorage.setItem('magnet-crowd-save',JSON.stringify({version:1,completed:Array.from({length:19},(_,i)=>i+1)}))
+    }
+  })
+  await guidance.goto(url)
+  await guidance.locator('#app[data-booting]').waitFor({state:'detached'})
+  assert.equal(await guidance.locator('.magnet-card.locked .lock-key').count(),2)
+  assert.ok(await guidance.locator('.magnet-card.waiting').count() >= 2)
+  await guidance.locator('.magnet-card.locked').first().click()
+  assert.match(await guidance.locator('#toast').textContent(),/Clear the Rose 35 magnet/)
+  await guidance.locator('.magnet-card.waiting').nth(0).click()
+  await guidance.locator('.magnet-card.waiting').nth(0).click()
+  assert.equal(await guidance.locator('.slot.slot-last').count(),1)
+  assert.equal(await guidance.locator('#arena-status').textContent(),'1 dock slot left')
+  await guidance.close()
+  await writeFile(output + '/review-pages-results.json',JSON.stringify({prefix,browser:browser.version(),checks,purchase:{coinsAfter:reward.coins,equipped:reward.equipped},touchGuidanceVerified:true},null,2)+'\n')
   console.log('Nested static hosting, art and audio paths, navigation, and saved rewards passed at four viewport sizes.')
 } finally {
   await browser?.close()

@@ -26,6 +26,12 @@
 | 8 | Spark Shop lacked explanation of what sparks customize & clear unaffordable styling | Added subtitle (`"Customize your magnetic flight trails and arrival bursts."`) and `.unaffordable` button state | `shop-390x844.png` |
 | 9 | Mystery levels had no visual veil; Level 20 victory lacked finale copy | Added slate mystery cloak rendering (rows 2+ cohorts behind front) in `src/scene.ts`, hover front-row ring highlights, singular/plural reserve label fix, and Level 20 finale banner | `src/scene.ts`, `src/main.ts` |
 
-## 3. Approval Gate Status
+## 3. Additional Visual Upgrades Completed (Batches A–C)
 
-- The Level 1–2 opening art benchmark remains preserved. Propagating opening-grade architectural props across Levels 3–20 remains gated on owner review.
+- **Mobile Complete-World Composition:** Tidepool (`tidepool-mobile-390x844.png`) now frames a complete coastal pier with upper/lower pierheads, shells, starfish, and turquoise shallows; Cloud Orchard (`grand-bloom-390x844.png`) cradles the floating island with top/side/bottom sky clouds and glowing corner crystals, eliminating empty flat void.
+- **World-Themed Physical Docks & Mystery Art:** Distinct dock materials per world (Garden jade/gold preserved, Tidepool ocean ceramic/coral, Cloud Orchard amethyst/gold); veiled mystery characters upgraded from flat grey to enchanted amethyst capsules with golden star crests (`mystery-level-7-1366x768.png`).
+- **World Map, Level Selection & Settings Redesign:** 3D miniature islands sit clearly above compact destination labels (`map-1366x768.png`, `map-844x390.png`); Level Selection tiles render actual crowd formation previews (`levels-1366x768.png`); Settings uses custom pill toggles, golden-knob sliders, and a beveled selector (`settings-1366x768.png`).
+
+## 4. Approval Gate Status
+
+- The Level 1–2 opening art benchmark remains preserved. Propagating opening-grade architectural props across Levels 3–7 remains gated on owner review.

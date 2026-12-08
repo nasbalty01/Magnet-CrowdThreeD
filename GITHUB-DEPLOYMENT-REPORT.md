@@ -6,9 +6,9 @@
 | --- | --- |
 | Authorized Repository | `https://github.com/nasbalty01/Magnet-CrowdThreeD` (public) |
 | Active Branch | `main` |
-| Previous Rollback Checkpoint | `88f4882efaf709e64e666f2cabb077e01ecb148c` (`first commit` — verified live on GitHub Pages) |
+| Previous Rollback Checkpoints | `88f4882` (Codex baseline) · `4242d93` (Touch guidance) · `ede784d` (P0 Batch A — verified live on GitHub Pages) · `20f7eda` (P0 Batch B) · `efb4f52` (P1 Batch C) |
 | Verified Live Pages URL | `https://nasbalty01.github.io/Magnet-CrowdThreeD/` |
-| Live `build-info.json` Verified | `{"version":"0.3.0","commit":"88f4882efaf709e64e666f2cabb077e01ecb148c","createdAt":"2026-12-08T17:34:01.194Z"}` |
+| Latest Verified Live `build-info.json` | `{"version":"0.3.0","commit":"ede784d0b8403ce33df6aef0e84f77a47234b495","createdAt":"2026-12-08T20:37:04.000Z"}` |
 | Live Verification Results | 0 console errors, 0 failed network requests (14/14 assets HTTP 200/206), Level 1 played through Victory (`+40 Coins`), Level 2 & Home continuation verified. |
 | Pages Workflow | `.github/workflows/owner-review-pages.yml` (`workflow_dispatch`, runs `npm ci`, `npm run verify`, `npm test`, `npm run build`, writes `dist/build-info.json`, deploys only `dist/`). |
 

@@ -86,5 +86,6 @@
   "purchase": {
     "coinsAfter": 120,
     "equipped": "sun"
-  }
+  },
+  "touchGuidanceVerified": true
 }
