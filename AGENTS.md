@@ -14,7 +14,7 @@ This document incorporates and supersedes the operational guidance from [CODEX.m
 
 ## Owner Approval Gates & Release Constraints
 
-- **Opening art benchmark:** Keep Levels 1 (`First Attraction`) and 2 (`Color Bloom`) as the art benchmark. Preserve the existing owner gate before propagating unapproved opening-art changes across all campaign levels.
+- **Opening art benchmark:** Levels 1 (`First Attraction`) and 2 (`Color Bloom`) remain the art benchmark, and the owner approved propagating the opening Color Garden architecture (honey-limestone terraces, fountain, timber footbridge, lagoon, lily pads) across all of World 1 (Levels 1–7). Tidepool (8–14) and Cloud Orchard (15–20) maintain their distinct world environments.
 - **Preserve historical evidence:** Keep existing source ZIPs, `design-references/`, `docs/owner-slice/`, `docs/art-review/`, and `docs/v030/` evidence intact.
 - **No unauthorized publishing:** Do not create a final release ZIP, purchase paid assets, submit to CrazyGames, force-push, or publicly announce the game without explicit owner approval.
 - **GitHub Pages review workflow:** `.github/workflows/owner-review-pages.yml` uses `workflow_dispatch` and publishes only `dist/` with `dist/build-info.json`. Always verify the actual hosted URL and `build-info.json` before reporting a live preview.

@@ -274,7 +274,8 @@ export class Garden {
     this.camera.near = .1
     this.camera.far = 100
     const target = this.atlasMode ? 0 : aspect < .6 ? (this.height < 651 ? .78 : 1.18) : aspect < .83 ? 1.38 : aspect >= 1.18 && this.height >= 600 ? .68 : .93
-    this.dockZ = this.opening && aspect < 1.18 && this.height > 640 ? 3.54 : 3.24
+    const twoRows = this.columns() === 3 && this.choices.length > 3
+    this.dockZ = this.opening && !twoRows && aspect < 1.18 && this.height > 640 ? 3.54 : 3.24
     this.docks.forEach((pad, index) => pad.position.set(dockX(index),.01,this.dockZ))
     this.scenery.scale.x = aspect < .6 ? Math.min(1, view * aspect / 7.85) : aspect < .83 ? Math.min(1, view * aspect / 8.35) : this.opening ? Math.min(1.17, 1 + (aspect - .83) * .19) : 1
     this.scenery.scale.z = aspect < .6 && !this.opening ? 1.07 : 1
@@ -322,10 +323,17 @@ export class Garden {
   }
 
   private trayDepth(index: number) {
-    return this.columns() === 6 ? 5 : (this.opening && this.height > 640 ? 5.75 : this.height > 640 ? 4.92 : 4.53) + Math.floor(index / 3) * Math.max(1.39, 46 / (this.unit * .64))
+    const singleRowOpening = this.opening && this.choices.length <= 3 && this.height > 640
+    return this.columns() === 6 ? 5 : (singleRowOpening ? 5.75 : this.height > 640 ? 4.92 : 4.53) + Math.floor(index / 3) * Math.max(1.39, 46 / (this.unit * .64))
   }
 
   private positionControls() {
+    const aspect = this.width / Math.max(1, this.height)
+    const nextDockZ = this.opening && this.choices.length <= 3 && aspect < 1.18 && this.height > 640 ? 3.54 : 3.24
+    if (nextDockZ !== this.dockZ) {
+      this.dockZ = nextDockZ
+      this.docks.forEach((pad, index) => pad.position.set(dockX(index), .01, this.dockZ))
+    }
     this.spacing = Math.min(1.58, (this.width / this.unit - 1.44) / Math.max(1, Math.min(this.columns(), this.choices.length) - 1))
     this.slotLabels.forEach((slot, i) => {
       if (slot) this.project(slot, dockX(i), .26, this.dockZ)
@@ -386,10 +394,10 @@ export class Garden {
 
   reset(level: Level, state: State, keepEffects = false) {
     const nextRegion = districtOf(level.id)
-    const opening = level.id <= 2
+    const opening = nextRegion === 0
     if (nextRegion !== this.region || this.opening !== opening) {
       this.scenery.visible = false
-      if (!opening) this.regions[nextRegion] ??= nextRegion ? buildRegion(this.world, nextRegion) : buildGarden(this.world, contactTexture())
+      if (!opening) this.regions[nextRegion] ??= buildRegion(this.world, nextRegion)
       this.scenery = opening ? this.openingScenery : this.regions[nextRegion]!
       this.scenery.visible = true
       this.region = nextRegion
