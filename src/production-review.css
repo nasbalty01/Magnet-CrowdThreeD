@@ -59,6 +59,8 @@ dialog:not(.sheet-win,.sheet-home,.sheet-worlds) h2{color:#244b41;text-shadow:0 
 .objective{margin-top:4px;padding:3px 9px 4px}
 .lock-key{position:absolute;top:-6px;right:-4px;display:inline-flex;align-items:center;gap:2px;padding:1px 5px;border-radius:999px;background:var(--key,#6b6078);color:#fffdf2;border:1.5px solid #fff7d6;box-shadow:0 2px #26203385;font-size:11px;font-weight:700;line-height:1.1;pointer-events:none;text-shadow:0 1px #1d1a2999}
 .lock-key svg{width:10px;height:10px;flex:none}
+.magnet-card.waiting .capacity{background:linear-gradient(#425f6a,#243943);border-color:#c6d8dd;border-style:dashed;color:#dcebe8;opacity:.92}
+.slot-last::after{content:"";position:absolute;inset:-14px;border:2.5px dashed #ffd86e;border-radius:50%;box-shadow:0 0 10px #ffc94a88;animation:guide 1.2s ease-in-out infinite;pointer-events:none}
 .shop-subtitle{margin:4px 0 8px!important;font-size:14px!important;color:#355e74!important}
 .shop-item.unaffordable{opacity:.88}
 .shop-item button.unaffordable{background:linear-gradient(#e7ecef,#cfdbe0);border-color:#eef4f6;box-shadow:0 3px #8fa4ae;color:#4a606c}

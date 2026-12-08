@@ -85,6 +85,8 @@ export class Garden {
   private software: boolean
   private quality: 'auto' | 'low' | 'high' = 'auto'
   private dirty = true
+  private colorsDirty = true
+  private lastPeopleCount = -1
   private suspended = false
   private firstDraw = true
   private contextLost = false
@@ -398,6 +400,7 @@ export class Garden {
       this.resize()
     }
     this.docked = state.slots.map(slot => slot ? level.magnets[slot.id][0] : null)
+    this.colorsDirty = true
     this.dirty = true
   }
 
@@ -446,6 +449,22 @@ export class Garden {
   }
 
   private place(mesh: T.InstancedMesh, id: number, x: number, y: number, z: number, sx: number, sy: number, sz: number, tilting = 0, roll = 0, yaw = 0) {
+    if (tilting === 0 && roll === 0) {
+      const m = mesh.instanceMatrix.array as Float32Array
+      const o = id * 16
+      if (yaw === 0) {
+        m[o] = sx; m[o + 1] = 0; m[o + 2] = 0; m[o + 3] = 0
+        m[o + 4] = 0; m[o + 5] = sy; m[o + 6] = 0; m[o + 7] = 0
+        m[o + 8] = 0; m[o + 9] = 0; m[o + 10] = sz; m[o + 11] = 0
+      } else {
+        const c = Math.cos(yaw), s = Math.sin(yaw)
+        m[o] = c * sx; m[o + 1] = 0; m[o + 2] = -s * sx; m[o + 3] = 0
+        m[o + 4] = 0; m[o + 5] = sy; m[o + 6] = 0; m[o + 7] = 0
+        m[o + 8] = s * sz; m[o + 9] = 0; m[o + 10] = c * sz; m[o + 11] = 0
+      }
+      m[o + 12] = x; m[o + 13] = y; m[o + 14] = z; m[o + 15] = 1
+      return
+    }
     work.position.set(x, y, z)
     work.scale.set(sx, sy, sz)
     work.rotation.set(tilting, yaw, roll)
@@ -491,10 +510,14 @@ export class Garden {
       this.resize()
     }
     let count = 0
+    let glintCount = 0
     let ringCount = 0
     let particles = 0
     const markers = [0, 0, 0, 0]
-    for (const person of this.home || this.atlasMode ? [] : this.people) {
+    const activePeople = this.home || this.atlasMode ? [] : this.people
+    const hasPulling = now < this.until
+    const needColors = this.colorsDirty || hasPulling || activePeople.length !== this.lastPeopleCount
+    for (const person of activePeople) {
       const age = person.pull ? (now - person.pull.at) / person.pull.duration : -1
       if (age >= 1) continue
       const t = smooth(Math.max(0, age))
@@ -527,27 +550,35 @@ export class Garden {
       const faceX = x + sin * (.22 * s + lean*.55)
       const faceZ = z + cos * (.22 * s + lean*.55)
       const blink = this.reduced ? 1 : 1 - Math.max(0, 1 - Math.abs((now + person.lane * 173 + person.index * 269) % 3900 - 2200) / 72) * .91
+      const showSubGlint = s >= .55 || Boolean(this.study)
       for (let eye = 0; eye < 2; eye++) {
         const side = eye * 2 - 1
         const ex = faceX + cos * side * .080 * s, ez = faceZ - sin * side * .080 * s
         this.place(this.pieces[7 + eye],count,ex,faceY,ez,.053*s,.062*s*blink,.034*s,0,0,yaw)
         this.place(this.pieces[14 + eye],count,ex + sin*.03*s,faceY - .004*s,ez + cos*.03*s,.033*s,.043*s*blink,.022*s,0,0,yaw)
         this.place(this.pieces[10 + eye],count,ex + (.044*sin-.009*cos)*s,faceY+.017*s*blink,ez+(.044*cos+.009*sin)*s,.014*s,.014*s*blink,.009*s)
-        this.place(this.pieces[16 + eye],count,ex + (.046*sin+.010*cos)*s,faceY-.018*s*blink,ez+(.046*cos-.010*sin)*s,.006*s,.006*s*blink,.006*s)
+        if (showSubGlint) this.place(this.pieces[16 + eye],glintCount,ex + (.046*sin+.010*cos)*s,faceY-.018*s*blink,ez+(.046*cos-.010*sin)*s,.006*s,.006*s*blink,.006*s)
       }
+      if (showSubGlint) glintCount++
       this.place(this.pieces[9], count, faceX + sin * .024 * s, faceY - .066 * s, faceZ + cos * .024 * s, .053 * s, (.039 + bend*.018) * s, 1, 0, 0, yaw)
       this.place(this.pieces[12], count, faceX - .146 * s * cos - sin*.02*s, faceY - .057 * s, faceZ + .146 * s * sin - cos*.02*s, .039 * s, .020 * s, .014 * s, 0, 0, yaw)
       this.place(this.pieces[13], count, faceX + .146 * s * cos - sin*.02*s, faceY - .057 * s, faceZ - .146 * s * sin - cos*.02*s, .039 * s, .020 * s, .014 * s, 0, 0, yaw)
       const veiled = Boolean(person.mystery && age < 0)
-      for (let part = 1; part < this.pieces.length; part++) {
-        this.pieces[part].setColorAt(count, eyeWhites.includes(part) ? shine : part === 12 || part === 13 ? (veiled ? mysteryBlush : blush[person.color]) : part > 6 ? face : part === 1 ? (veiled ? mysteryBody : palette[person.color]) : (veiled ? mysteryShade : shade[person.color]))
+      if (needColors) {
+        for (let part = 1; part < 16; part++) {
+          this.pieces[part].setColorAt(count, eyeWhites.includes(part) ? shine : part === 12 || part === 13 ? (veiled ? mysteryBlush : blush[person.color]) : part > 6 ? face : part === 1 ? (veiled ? mysteryBody : palette[person.color]) : (veiled ? mysteryShade : shade[person.color]))
+        }
+        if (showSubGlint) {
+          this.pieces[16].setColorAt(glintCount - 1, shine)
+          this.pieces[17].setColorAt(glintCount - 1, shine)
+        }
       }
       if (this.symbols && !veiled) this.place(this.marks[person.color], markers[person.color]++, x + sin * .149 * s, jump + .369 * s, z + cos * .149 * s, .060 * s, .060 * s, 1, 0, 0, yaw)
       if (person.front && age < 0 && ringCount < 10) {
         const focused = this.focusColor === person.color
-        const ringScale = focused ? (.42 + (this.reduced ? 0 : Math.sin(now * .01) * .04)) * s : .365 * s
+        const ringScale = focused ? (.43 + (this.reduced ? 0 : Math.sin(now * .01) * .04)) * s : .375 * s
         this.place(this.rings, ringCount, x, .095, z, ringScale, 1, ringScale * .86)
-        this.rings.setColorAt(ringCount++, focused ? dummyGold : shine)
+        this.rings.setColorAt(ringCount++, focused ? dummyGold : frontRing[person.color])
       }
       if (age > .21 && age < .84 && particles < 32) {
         const previous = smooth(Math.max(0, age - .15))
@@ -559,8 +590,10 @@ export class Garden {
       }
       count++
     }
-    this.pieces.forEach(mesh => this.update(mesh, count))
-    this.marks.forEach((mesh, color) => this.update(mesh, markers[color]))
+    this.pieces.forEach((mesh, idx) => this.update(mesh, idx >= 16 ? glintCount : count, needColors && idx > 0))
+    this.colorsDirty = false
+    this.lastPeopleCount = count
+    this.marks.forEach((mesh, color) => this.update(mesh, markers[color], false))
     this.hero.visible = this.home || this.study === 'magnet'
     this.heroFriends.visible = this.home
     this.docks.forEach((pad,i) => {
@@ -661,10 +694,10 @@ export class Garden {
     }
   }
 
-  private update(mesh: T.InstancedMesh, count: number) {
+  private update(mesh: T.InstancedMesh, count: number, colorDirty = true) {
     mesh.count = count
     mesh.instanceMatrix.needsUpdate = true
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
+    if (colorDirty && mesh.instanceColor) mesh.instanceColor.needsUpdate = true
   }
 
   private studyAngle(now: number) {
@@ -677,6 +710,7 @@ const dummyGold = new T.Color('#ffef9b')
 const mysteryBody = new T.Color('#7c8fa6')
 const mysteryShade = new T.Color('#5d6f86')
 const mysteryBlush = new T.Color('#a4b6cc')
+const frontRing = palette.map(color => color.clone().lerp(shine, .56))
 const blush = ['#ff9caa','#abd9fa','#ffe292','#e5b4ff'].map(color => new T.Color(color))
 
 

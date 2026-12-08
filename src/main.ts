@@ -174,8 +174,10 @@ function render() {
   get('level-index').textContent = dailyKey ? 'Daily Challenge' : 'Level ' + level.id
   get('coins').textContent = String(saved.coins - (busy ? reward : 0))
   renderCollection()
-  get('slots').innerHTML = (displayedSlots ?? state.slots).map((slot, i) => {
-    if (!slot) return '<div class="slot" aria-label="Slot ' + (i + 1) + ' empty"></div>'
+  const activeSlots = displayedSlots ?? state.slots
+  const occupiedCount = activeSlots.filter(Boolean).length
+  get('slots').innerHTML = activeSlots.map((slot, i) => {
+    if (!slot) return '<div class="slot' + (occupiedCount === 2 ? ' slot-last' : '') + '" aria-label="Slot ' + (i + 1) + (occupiedCount === 2 ? ' last empty slot' : ' empty') + '"></div>'
     const c = colors[level.magnets[slot.id][0]]
     return '<div class="slot occupied" style="--paint:' + c.hex + '" aria-label="Slot ' + (i + 1) + ', ' + c.name + ', ' + slot.left + ' remaining"><span class="slot-remaining">' + c.symbol + ' ' + slot.left + '</span></div>'
   }).join('')
@@ -194,17 +196,19 @@ function render() {
     const guide = id === hint || id === first
     const mega = cap >= 12 && level.id > 3
     const locked = isLocked(level, state, id)
+    const exposed = !locked && level.lanes.some((lane, idx) => lane[state.heads[idx]] === color)
+    const waiting = !locked && !exposed && outcome(level, state) === 'playing'
     const keySpec = locked ? level.magnets[level.locks![id]!] : undefined
     const keyHue = keySpec ? colors[keySpec[0]] : undefined
-    const requirement = keyHue && keySpec ? ', locked until ' + keyHue.name + ' ' + keySpec[1] + ' clears' : ''
+    const requirement = keyHue && keySpec ? ', locked until ' + keyHue.name + ' ' + keySpec[1] + ' clears' : waiting ? ', waits in dock' : ''
     const queued = queuedMagnet === id
     const lockTag = keyHue && keySpec ? '<span class="lock-key" style="--key:' + keyHue.hex + '" aria-hidden="true">' + icon('lock') + keyHue.symbol + keySpec[1] + '</span>' : ''
-    return '<button class="magnet-card' + (guide ? ' guide' : '') + (mega ? ' mega' : '') + (locked ? ' locked' : '') + (queued ? ' queued' : '') + '" type="button" style="--paint:' + c.hex + '" data-magnet="' + id + '" aria-label="' + c.name + (mega ? ' mega' : '') + ' magnet, capacity ' + cap + requirement + '"' + (outcome(level, state) !== 'playing' ? ' disabled' : busy && performance.now() < acceptingAt ? ' aria-disabled="true"' : '') + '>' + magnet(c.symbol) + lockTag + '<span class="capacity"><i>' + (locked ? icon('lock') : c.symbol) + '</i>' + cap + '</span></button>'
+    return '<button class="magnet-card' + (guide ? ' guide' : '') + (mega ? ' mega' : '') + (locked ? ' locked' : '') + (waiting ? ' waiting' : '') + (queued ? ' queued' : '') + '" type="button" style="--paint:' + c.hex + '" data-magnet="' + id + '" aria-label="' + c.name + (mega ? ' mega' : '') + ' magnet, capacity ' + cap + requirement + '"' + (outcome(level, state) !== 'playing' ? ' disabled' : busy && performance.now() < acceptingAt ? ' aria-disabled="true"' : '') + '>' + magnet(c.symbol) + lockTag + '<span class="capacity"><i>' + (locked ? icon('lock') : c.symbol) + '</i>' + cap + '</span></button>'
   }).join('')
   const buttons = [...get('inventory').querySelectorAll<HTMLButtonElement>('.magnet-card')]
   garden?.controls(cards.map((id, i) => ({ id, color: level.magnets[id][0], button: buttons[i], guide: id === hint || id === first })), [...get('slots').querySelectorAll<HTMLElement>('.slot')])
   get<HTMLButtonElement>('undo').disabled = busy || !history.length || outcome(level, state) === 'win'
-  get('arena-status').textContent = busy ? 'Magnetic pull…' : first !== undefined ? 'Tap the glowing magnet' : hint !== undefined ? 'Try the highlighted magnet' : level.id === 3 && !moves.length ? 'Dock Sky, then try Rose' : level.mystery && !moves.length ? 'Mystery rows reveal as front lines clear' : ''
+  get('arena-status').textContent = busy ? 'Magnetic pull…' : first !== undefined ? 'Tap the glowing magnet' : hint !== undefined ? 'Try the highlighted magnet' : level.id === 3 && !moves.length ? 'Dock Sky, then try Rose' : level.mystery && !moves.length ? 'Mystery rows reveal as front lines clear' : occupiedCount === 2 && outcome(level, state) === 'playing' ? '1 dock slot left' : ''
   get('objective-copy').textContent = 'Collected'
   get('lanes').textContent = 'Crowd lanes, from front to back. ' + level.lanes.map((lane, index) => 'Lane ' + (index + 1) + ': ' + (lane.slice(state.heads[index]).map(color => colors[color].name).join(', ') || 'empty') + '.').join(' ')
   renderChain()
