@@ -54,6 +54,7 @@ export class Garden {
   private people: Person[] = []
   private pieces: T.InstancedMesh[]
   private marks: T.InstancedMesh[]
+  private mysteryMarks: T.InstancedMesh
   private pads = Array.from({ length: 6 }, () => transferPad(true))
   private docks: T.Group[] = []
   private trayModels: T.Group[][]
@@ -67,6 +68,7 @@ export class Garden {
   private nextArrival = 0
   private onArrivals?: (count: number, last: Wave, completed: boolean) => void
   private entranceAt = 0
+  private worldRevealAt = 0
   private docked: (number | null)[] = [null, null, null]
   private slotLabels: (HTMLElement | null)[] = []
   private choices: Choice[] = []
@@ -139,6 +141,8 @@ export class Garden {
     }
     star.closePath()
     this.marks = [new T.CircleGeometry(1, 16), new T.CircleGeometry(1, 4), new T.ShapeGeometry(star), new T.CircleGeometry(1, 3, Math.PI / 2)].map(geometry => this.batch(geometry, marker))
+    const mysteryCrest = new T.MeshBasicMaterial({ color: 0xffe494, side: T.DoubleSide })
+    this.mysteryMarks = this.batch(new T.ShapeGeometry(star), mysteryCrest)
     this.particles = this.batch(new T.OctahedronGeometry(1), new T.MeshBasicMaterial(), 78)
     this.ringsMaterial = new T.MeshBasicMaterial({ side: T.DoubleSide, depthWrite: false, transparent: true, opacity: .64 })
     this.rings = this.batch(new T.RingGeometry(.89, 1, 42).rotateX(-Math.PI / 2), this.ringsMaterial, 16)
@@ -269,10 +273,11 @@ export class Garden {
     this.camera.bottom = -this.camera.top
     this.camera.near = .1
     this.camera.far = 100
-    const target = this.atlasMode ? 0 : aspect < .83 ? (this.height < 651 ? .73 : 1.55) : aspect >= 1.18 && this.height >= 600 ? .68 : .93
+    const target = this.atlasMode ? 0 : aspect < .6 ? (this.height < 651 ? .78 : 1.18) : aspect < .83 ? 1.38 : aspect >= 1.18 && this.height >= 600 ? .68 : .93
     this.dockZ = this.opening && aspect < 1.18 && this.height > 640 ? 3.54 : 3.24
     this.docks.forEach((pad, index) => pad.position.set(dockX(index),.01,this.dockZ))
-    this.scenery.scale.x = aspect < .83 ? Math.min(1, view * aspect / 8.55) : this.opening ? Math.min(1.17, 1 + (aspect - .83) * .19) : 1
+    this.scenery.scale.x = aspect < .6 ? Math.min(1, view * aspect / 7.85) : aspect < .83 ? Math.min(1, view * aspect / 8.35) : this.opening ? Math.min(1.17, 1 + (aspect - .83) * .19) : 1
+    this.scenery.scale.z = aspect < .6 && !this.opening ? 1.07 : 1
     this.camera.position.set(0, 14.8, 12.4 + target)
     this.camera.lookAt(0, .1, target)
     if (this.study) {
@@ -340,8 +345,26 @@ export class Garden {
   reveal() {
     if (this.reduced || this.software && !this.opening) return
     this.entranceAt = performance.now()
-    this.until = this.entranceAt + 560
+    this.until = Math.max(this.until, this.entranceAt + 560)
     this.dirty = true
+  }
+
+  worldReveal() {
+    if (this.reduced || this.software) return
+    this.worldRevealAt = performance.now()
+    this.until = Math.max(this.until, this.worldRevealAt + 920)
+    this.dirty = true
+  }
+
+  cancelWorldReveal() {
+    if (!this.worldRevealAt) return
+    this.worldRevealAt = 0
+    if (this.camera.zoom !== 1) {
+      this.camera.zoom = 1
+      this.camera.updateProjectionMatrix()
+      this.positionControls()
+      this.dirty = true
+    }
   }
 
   showStudy(asset: 'character' | 'magnet') {
@@ -511,12 +534,28 @@ export class Garden {
     }
     let count = 0
     let glintCount = 0
+    let mysteryCount = 0
     let ringCount = 0
     let particles = 0
     const markers = [0, 0, 0, 0]
+    if (this.worldRevealAt) {
+      const p = T.MathUtils.clamp((now - this.worldRevealAt) / 900, 0, 1)
+      const ease = 1 - (1 - p) ** 3
+      const nextZoom = .86 + .14 * ease
+      if (Math.abs(this.camera.zoom - nextZoom) > .0005) {
+        this.camera.zoom = nextZoom
+        this.camera.updateProjectionMatrix()
+        this.positionControls()
+      }
+      if (p >= 1) this.worldRevealAt = 0
+    }
     const activePeople = this.home || this.atlasMode ? [] : this.people
-    const hasPulling = now < this.until
-    const needColors = this.colorsDirty || hasPulling || activePeople.length !== this.lastPeopleCount
+    let alive = 0
+    for (let i = 0; i < activePeople.length; i++) {
+      const pull = activePeople[i].pull
+      if (!pull || (now - pull.at) < pull.duration) alive++
+    }
+    const needColors = this.colorsDirty || alive !== this.lastPeopleCount
     for (const person of activePeople) {
       const age = person.pull ? (now - person.pull.at) / person.pull.duration : -1
       if (age >= 1) continue
@@ -574,6 +613,7 @@ export class Garden {
         }
       }
       if (this.symbols && !veiled) this.place(this.marks[person.color], markers[person.color]++, x + sin * .149 * s, jump + .369 * s, z + cos * .149 * s, .060 * s, .060 * s, 1, 0, 0, yaw)
+      else if (veiled) this.place(this.mysteryMarks, mysteryCount++, x + sin * .152 * s, jump + .374 * s, z + cos * .152 * s, .064 * s, .064 * s, 1, 0, 0, yaw)
       if (person.front && age < 0 && ringCount < 10) {
         const focused = this.focusColor === person.color
         const ringScale = focused ? (.43 + (this.reduced ? 0 : Math.sin(now * .01) * .04)) * s : .375 * s
@@ -594,6 +634,7 @@ export class Garden {
     this.colorsDirty = false
     this.lastPeopleCount = count
     this.marks.forEach((mesh, color) => this.update(mesh, markers[color], false))
+    this.update(this.mysteryMarks, mysteryCount, false)
     this.hero.visible = this.home || this.study === 'magnet'
     this.heroFriends.visible = this.home
     this.docks.forEach((pad,i) => {
@@ -707,9 +748,9 @@ export class Garden {
 }
 
 const dummyGold = new T.Color('#ffef9b')
-const mysteryBody = new T.Color('#7c8fa6')
-const mysteryShade = new T.Color('#5d6f86')
-const mysteryBlush = new T.Color('#a4b6cc')
+const mysteryBody = new T.Color('#6c62b5')
+const mysteryShade = new T.Color('#4c448f')
+const mysteryBlush = new T.Color('#ffd88a')
 const frontRing = palette.map(color => color.clone().lerp(shine, .56))
 const blush = ['#ff9caa','#abd9fa','#ffe292','#e5b4ff'].map(color => new T.Color(color))
 

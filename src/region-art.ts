@@ -29,52 +29,84 @@ export function buildRegion(scene: T.Scene, district: number) {
     transforms.push(matrix.matrix.clone())
   }
 
-  object(flat, paint(land ? 0x1179af : 0x6659b1), 0, -2.55, 0)
+  object(flat, paint(land ? 0x1179af : 0x5c51a8), 0, -2.55, 0)
   if (land) {
-    object(new T.CylinderGeometry(7.9,8.2,.22,48), paint(0x28cbb8), 0,-1.83,.35,1,1,1.25)
-    object(slab(9.4,14.65,2.2,.59), toy(0xd89946),0,-1.19,.37)
-    object(slab(8.32,13.29,1.36,.45),toy(0x92533b),0,-.73,.50)
-    const plank = slab(7.85,.54,.24,.10,.035)
-    const coast = new T.RingGeometry(.87,1,42).rotateX(-Math.PI/2)
-    const wave = paint(0x80eddd)
-    const post = new T.CylinderGeometry(.2,.24,.55,12)
-    for (let i=0;i<23;i++) object(plank,toy([0xeeb365,0xffd784,0xe5a960][i%3]),0,-.048,-5.62+i*.56)
+    // Layered turquoise coastal shallows & sandy cove rim (visible on portrait & desktop)
+    object(new T.CylinderGeometry(8.4,8.9,.20,48), paint(0x1da8c2), 0,-2.05,.45,1,1,1.32)
+    object(new T.CylinderGeometry(6.7,7.2,.24,48), paint(0x36d5c4), 0,-1.83,.45,1,1,1.34)
+    object(slab(8.8,14.9,2.3,.59), toy(0xe2a858),0,-1.19,.45)
+    object(slab(7.85,13.5,1.36,.45),toy(0x9b5a40),0,-.73,.52)
+    const plank = slab(7.45,.54,.24,.10,.035)
+    const foam = paint(0xc5fff4)
+    const post = new T.CylinderGeometry(.18,.22,.56,12)
+    for (let i=0;i<23;i++) object(plank,toy([0xeeb365,0xffd784,0xe5a960][i%3]),0,-.048,-5.55+i*.56)
+    // Upper & lower pierhead landmarks (clearly visible on mobile portrait)
+    for (const endZ of [-6.05, 7.15]) {
+      object(slab(6.9,.68,.26,.14,.04), toy(0xd4944c), 0, -.06, endZ)
+      for (const px of [-2.95, -1.5, 1.5, 2.95]) {
+        object(post, toy(0x8e5139), px, -.05, endZ)
+        object(ball, toy(0xffe096), px, .28, endZ, .17, .07, .17)
+      }
+      for (let s = -2; s <= 2; s++) {
+        object(ball, foam, s * 1.15, -1.68, endZ + (endZ < 0 ? -.68 : .72), .52, .05, .28)
+      }
+    }
+    // Starfish & shells along upper/lower cove edges
+    for (const [sx, sz, col] of [[-2.4,-5.4,0xff7f6b],[2.35,-5.35,0xffd479],[-2.2,7.6,0xff99b0],[2.1,7.55,0xffc76e]]) {
+      object(reef, toy(col), sx, .08, sz, .22, .09, .22)
+    }
     for(const side of [-1,1]){
       for(let i=0;i<10;i++){
-        const z=-5.9+i*1.37
-        object(post,toy(0x9b5c42),side*4.03,-.08,z)
-        object(ball,toy(0xffd585),side*4.03,.25,z,.19,.06,.19)
-        object(coast,wave,side*(5.3+i%3*.68),-1.7,z,1.0+i%3*.26,1,.57)
+        const z=-5.7+i*1.36
+        object(post,toy(0x9b5c42),side*3.82,-.08,z)
+        object(ball,toy(0xffd585),side*3.82,.25,z,.18,.06,.18)
+        object(ball,foam,side*(4.65+i%2*.45),-1.72,z,.56+i%3*.16,.05,.24)
       }
       for(let i=0;i<5;i++){
-        const z=-4.78+i*2.57, x=side*(4.36+i%2*.3)
+        const z=-4.78+i*2.57, x=side*(4.18+i%2*.28)
         const shade=toy([0xed4e75,0xff9455,0xac56c0][i%3])
-        object(reef,toy(0xf9bf64),x,-.28,z,.49,.18,.48)
-        for(let j=0;j<5;j++)object(trunk,shade,x+(j-2)*.12,.11+(j%3)*.14,z+(j%2)*.11,.54,.63+j%2*.16,.57,(j-2)*-.31)
+        object(reef,toy(0xf9bf64),x,-.28,z,.46,.18,.46)
+        for(let j=0;j<5;j++)object(trunk,shade,x+(j-2)*.11,.11+(j%3)*.14,z+(j%2)*.11,.50,.60+j%2*.16,.52,(j-2)*-.31)
       }
-      for(let i=0;i<7;i++)object(ball,toy(i%2?0xffad91:0xffedbc),side*5.24+(i-3)*.12,.24,-3.04,.12,.43,.13,(3-i)*.22)
+      for(let i=0;i<7;i++)object(ball,toy(i%2?0xffad91:0xffedbc),side*5.05+(i-3)*.12,.24,-3.04,.12,.43,.13,(3-i)*.22)
     }
   } else {
-    object(new T.CylinderGeometry(6.82,3.91,1.76,8),toy(0x684198),0,-1.13,.45,1,1,1.24)
-    object(new T.CylinderGeometry(6.36,6.49,.31,8),toy(0xb979d2),0,-.40,.46,1,1,1.21)
-    object(slab(8.25,13.7,1.3,.25),toy(0xdbb7ee),0,-.23,.45)
+    // Sky gradient halo + complete floating sky-island silhouette visible on mobile portrait & desktop
+    object(new T.CylinderGeometry(11.5,12.2,.18,48), paint(0x7464c2), 0,-2.32,.45,1,1,1.35)
+    object(new T.CylinderGeometry(6.7,3.7,1.82,8),toy(0x684198),0,-1.13,.48,1,1,1.28)
+    object(new T.CylinderGeometry(6.25,6.4,.32,8),toy(0xb979d2),0,-.40,.48,1,1,1.25)
+    object(slab(7.85,14.1,1.3,.25),toy(0xdbb7ee),0,-.23,.48)
     const tile = new T.CylinderGeometry(.421,.421,.094,6)
-    for(let x=0;x<10;x++)for(let row=0;row<20;row++)object(tile,toy([0xffe5d3,0xe2d6f7,0xffcdd9,0xd7c6f7][(x*3+row*7)%4]),(x-4.5)*.745+(row%2?.19:-.19),.073,(row-8.45)*.64)
+    for(let x=0;x<10;x++)for(let row=0;row<20;row++)object(tile,toy([0xffe5d3,0xe2d6f7,0xffcdd9,0xd7c6f7][(x*3+row*7)%4]),(x-4.5)*.71+(row%2?.18:-.18),.073,(row-8.45)*.64)
     const cloud=paint(0xfbedff)
+    const cloudSoft=paint(0xe5d6ff)
     const crystal = new T.OctahedronGeometry(1)
+    // Top & bottom cloud banks + floating crystals cradling the island in portrait view
+    for (const [cx, cy, cz, cs] of [
+      [-2.6,-1.15,-6.1,1.05],[0,-1.25,-6.45,1.25],[2.6,-1.15,-6.1,1.05],
+      [-2.8,-1.05,7.35,1.15],[-.9,-1.15,7.75,1.3],[1.1,-1.12,7.7,1.25],[2.9,-1.05,7.3,1.1],
+      [-1.7,-1.55,8.45,1.0],[1.8,-1.55,8.4,1.0],
+    ]) {
+      for (let j = 0; j < 4; j++) {
+        object(ball, j % 2 ? cloud : cloudSoft, cx + (j - 1.5) * .42 * cs, cy + Math.sin(j * 1.4) * .14, cz + Math.cos(j) * .18, .66 * cs, .34 * cs, .52 * cs)
+      }
+    }
+    for (const [kx, kz, col] of [[-2.95,-5.35,0x95ebef],[2.95,-5.35,0xffce71],[-3.1,6.85,0xffce71],[3.1,6.85,0x95ebef]]) {
+      object(crystal, toy(col), kx, .48, kz, .19, .46, .20, kx < 0 ? -.18 : .18)
+    }
     for(const side of [-1,1]){
       for(let i=0;i<10;i++){
-        const x=side*(5.9+i%4*.85),z=i*1.68-7.1
-        for(let j=0;j<5;j++)object(ball,cloud,x+j*.37*side,-.85+Math.sin(j)*.18,z+Math.cos(j)*.24,.71,.36,.56)
+        const x=side*(4.65+i%4*.65),z=i*1.65-6.9
+        for(let j=0;j<5;j++)object(ball,cloud,x+j*.35*side,-.85+Math.sin(j)*.18,z+Math.cos(j)*.24,.68,.36,.54)
       }
       for(let i=0;i<4;i++){
-        const x=side*(4.48+i%2*.34),z=i*3.1-4.66
+        const x=side*(4.12+i%2*.28),z=i*3.05-4.55
         object(trunk,toy(0x7151a4),x,.48,z)
-        object(ball,toy(0xb66ade),x,1.35,z,.68,.54,.61)
-        object(ball,toy(0xf08dd6),x-side*.28,1.65,z,.53,.53,.49)
+        object(ball,toy(0xb66ade),x,1.35,z,.64,.52,.58)
+        object(ball,toy(0xf08dd6),x-side*.26,1.65,z,.50,.50,.47)
         object(crystal,toy(0xffce71),x+side*.14,2.0,z,.14,.25,.14)
       }
-      for(let i=0;i<5;i++)object(crystal,toy(i%2?0x95ebef:0xc6a4fb),side*(4.16+i%3*.37),.50,i*2.1-3.44,.18,.44,.23,side*.23)
+      for(let i=0;i<5;i++)object(crystal,toy(i%2?0x95ebef:0xc6a4fb),side*(3.86+i%3*.32),.50,i*2.1-3.44,.17,.42,.21,side*.23)
     }
   }
   for(const [geometry, materials] of batches) for(const [material, transforms] of materials) {

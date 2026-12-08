@@ -57,6 +57,8 @@ let visibleCollected: number | undefined
 let chain = 0
 let visibleChain = 0
 let hint: number | undefined
+let keyCue: number | undefined
+let keyCueTimer = 0
 let reward = 0
 let timer = 0
 let toastTimer = 0
@@ -202,13 +204,16 @@ function render() {
     const keyHue = keySpec ? colors[keySpec[0]] : undefined
     const requirement = keyHue && keySpec ? ', locked until ' + keyHue.name + ' ' + keySpec[1] + ' clears' : waiting ? ', waits in dock' : ''
     const queued = queuedMagnet === id
+    const isKeyCue = keyCue === id
     const lockTag = keyHue && keySpec ? '<span class="lock-key" style="--key:' + keyHue.hex + '" aria-hidden="true">' + icon('lock') + keyHue.symbol + keySpec[1] + '</span>' : ''
-    return '<button class="magnet-card' + (guide ? ' guide' : '') + (mega ? ' mega' : '') + (locked ? ' locked' : '') + (waiting ? ' waiting' : '') + (queued ? ' queued' : '') + '" type="button" style="--paint:' + c.hex + '" data-magnet="' + id + '" aria-label="' + c.name + (mega ? ' mega' : '') + ' magnet, capacity ' + cap + requirement + '"' + (outcome(level, state) !== 'playing' ? ' disabled' : busy && performance.now() < acceptingAt ? ' aria-disabled="true"' : '') + '>' + magnet(c.symbol) + lockTag + '<span class="capacity"><i>' + (locked ? icon('lock') : c.symbol) + '</i>' + cap + '</span></button>'
+    return '<button class="magnet-card' + (guide ? ' guide' : '') + (mega ? ' mega' : '') + (locked ? ' locked' : '') + (waiting ? ' waiting' : '') + (queued ? ' queued' : '') + (isKeyCue ? ' key-highlight' : '') + '" type="button" style="--paint:' + c.hex + '" data-magnet="' + id + '" aria-label="' + c.name + (mega ? ' mega' : '') + ' magnet, capacity ' + cap + requirement + '"' + (outcome(level, state) !== 'playing' ? ' disabled' : busy && performance.now() < acceptingAt ? ' aria-disabled="true"' : '') + '>' + magnet(c.symbol) + lockTag + '<span class="capacity"><i>' + (locked ? icon('lock') : c.symbol) + '</i>' + cap + '</span></button>'
   }).join('')
   const buttons = [...get('inventory').querySelectorAll<HTMLButtonElement>('.magnet-card')]
   garden?.controls(cards.map((id, i) => ({ id, color: level.magnets[id][0], button: buttons[i], guide: id === hint || id === first })), [...get('slots').querySelectorAll<HTMLElement>('.slot')])
   get<HTMLButtonElement>('undo').disabled = busy || !history.length || outcome(level, state) === 'win'
-  get('arena-status').textContent = busy ? 'Magnetic pull…' : first !== undefined ? 'Tap the glowing magnet' : hint !== undefined ? 'Try the highlighted magnet' : level.id === 3 && !moves.length ? 'Dock Sky, then try Rose' : level.mystery && !moves.length ? 'Mystery rows reveal as front lines clear' : occupiedCount === 2 && outcome(level, state) === 'playing' ? '1 dock slot left' : ''
+  const firstLockId = !moves.length ? cards.find(id => isLocked(level, state, id)) : undefined
+  const firstLockKey = firstLockId !== undefined ? level.magnets[level.locks![firstLockId]!] : undefined
+  get('arena-status').textContent = busy ? 'Magnetic pull…' : first !== undefined ? 'Tap the glowing magnet' : hint !== undefined ? 'Try the highlighted magnet' : level.id === 3 && !moves.length ? 'Dock Sky, then try Rose' : level.mystery && !moves.length ? 'Mystery rows reveal as front lines clear' : firstLockKey ? 'Clear ' + colors[firstLockKey[0]].name + ' ' + firstLockKey[1] + ' to unlock' : occupiedCount === 2 && outcome(level, state) === 'playing' ? '1 dock slot left' : ''
   get('objective-copy').textContent = 'Collected'
   get('lanes').textContent = 'Crowd lanes, from front to back. ' + level.lanes.map((lane, index) => 'Lane ' + (index + 1) + ': ' + (lane.slice(state.heads[index]).map(color => colors[color].name).join(', ') || 'empty') + '.').join(' ')
   renderChain()
@@ -294,9 +299,12 @@ function showOutcome() {
 }
 
 function begin(id: number, date = '', restored: number[] = []) {
+  const prevDistrict = districtOf(level.id)
   const changed = level.id !== id
   clearTimeout(timer)
   clearTimeout(inputTimer)
+  clearTimeout(keyCueTimer)
+  keyCue = undefined
   acceptingAt = Infinity
   queuedMagnet = undefined
   dailyKey = date
@@ -322,6 +330,7 @@ function begin(id: number, date = '', restored: number[] = []) {
   render()
   persist()
   if (changed && !app.classList.contains('reduced')) {
+    if (districtOf(id) !== prevDistrict) garden?.worldReveal()
     garden?.reveal()
     const light = document.createElement('div')
     light.className = 'reveal-light'
@@ -334,6 +343,7 @@ function begin(id: number, date = '', restored: number[] = []) {
 
 function choose(id: number) {
   if (sheet.open || app.dataset.booting === 'true') return
+  garden?.cancelWorldReveal()
   if (busy) {
     if (performance.now() >= acceptingAt && rack(level, state).includes(id) && !isLocked(level, state, id)) {
       get('inventory').querySelector('.queued')?.classList.remove('queued')
@@ -343,7 +353,12 @@ function choose(id: number) {
     return
   }
   if (isLocked(level, state, id)) {
-    const key = level.magnets[level.locks![id]!]
+    const keyId = level.locks![id]!
+    const key = level.magnets[keyId]
+    keyCue = keyId
+    clearTimeout(keyCueTimer)
+    keyCueTimer = window.setTimeout(() => { keyCue = undefined; render() }, 2200)
+    render()
     notify('Clear the ' + colors[key[0]].name + ' ' + key[1] + ' magnet to unlock this one.')
     return
   }
