@@ -94,8 +94,8 @@
     "role": "Introduce a locked magnet and its key",
     "legalOpeningChoices": 5,
     "immediatePulls": 5,
-    "openingsWithProvenSolution": 5,
-    "openingsProvenUnsolvable": 0,
+    "openingsWithProvenSolution": 4,
+    "openingsProvenUnsolvable": 1,
     "openingsUnresolvedAtBudget": 0
   },
   {
@@ -125,10 +125,10 @@
     "figures": 168,
     "magnets": 15,
     "role": "Combine a lock and deeper lanes",
-    "legalOpeningChoices": 5,
-    "immediatePulls": 4,
-    "openingsWithProvenSolution": 5,
-    "openingsProvenUnsolvable": 0,
+    "legalOpeningChoices": 4,
+    "immediatePulls": 3,
+    "openingsWithProvenSolution": 2,
+    "openingsProvenUnsolvable": 2,
     "openingsUnresolvedAtBudget": 0
   },
   {
@@ -147,10 +147,10 @@
     "figures": 168,
     "magnets": 14,
     "role": "Spread lanes through the star court",
-    "legalOpeningChoices": 6,
-    "immediatePulls": 5,
-    "openingsWithProvenSolution": 6,
-    "openingsProvenUnsolvable": 0,
+    "legalOpeningChoices": 5,
+    "immediatePulls": 4,
+    "openingsWithProvenSolution": 4,
+    "openingsProvenUnsolvable": 1,
     "openingsUnresolvedAtBudget": 0
   },
   {
@@ -180,10 +180,10 @@
     "figures": 168,
     "magnets": 14,
     "role": "A final lock in a packed peony court",
-    "legalOpeningChoices": 5,
-    "immediatePulls": 4,
-    "openingsWithProvenSolution": 5,
-    "openingsProvenUnsolvable": 0,
+    "legalOpeningChoices": 4,
+    "immediatePulls": 2,
+    "openingsWithProvenSolution": 2,
+    "openingsProvenUnsolvable": 2,
     "openingsUnresolvedAtBudget": 0
   },
   {
@@ -202,9 +202,9 @@
     "figures": 252,
     "magnets": 15,
     "role": "Long color sequence in the sunset court",
-    "legalOpeningChoices": 6,
-    "immediatePulls": 6,
-    "openingsWithProvenSolution": 6,
+    "legalOpeningChoices": 5,
+    "immediatePulls": 5,
+    "openingsWithProvenSolution": 5,
     "openingsProvenUnsolvable": 0,
     "openingsUnresolvedAtBudget": 0
   },
@@ -213,10 +213,10 @@
     "figures": 360,
     "magnets": 19,
     "role": "216-figure winged finale with mega magnets",
-    "legalOpeningChoices": 6,
-    "immediatePulls": 4,
-    "openingsWithProvenSolution": 6,
-    "openingsProvenUnsolvable": 0,
+    "legalOpeningChoices": 4,
+    "immediatePulls": 1,
+    "openingsWithProvenSolution": 3,
+    "openingsProvenUnsolvable": 1,
     "openingsUnresolvedAtBudget": 0
   }
 ]

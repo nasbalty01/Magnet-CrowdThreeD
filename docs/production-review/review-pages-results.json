@@ -1,6 +1,6 @@
 {
   "prefix": "/magnet-crowd-review/",
-  "browser": "158.0.8127.37",
+  "browser": "158.0.8127.108",
   "checks": [
     {
       "viewport": [
@@ -10,8 +10,8 @@
       "assets": [
         "",
         "assets/fredoka-latin-wght-normal-DM6njrJ3.woff2",
-        "assets/index-3YjQ_ZFc.js",
-        "assets/index-vQK-CoQb.css",
+        "assets/index-BQF9JhQZ.js",
+        "assets/index-DIEKZhp8.css",
         "coin-token.svg",
         "garden-cover.webp",
         "magnet.svg",
@@ -30,8 +30,8 @@
       "assets": [
         "",
         "assets/fredoka-latin-wght-normal-DM6njrJ3.woff2",
-        "assets/index-3YjQ_ZFc.js",
-        "assets/index-vQK-CoQb.css",
+        "assets/index-BQF9JhQZ.js",
+        "assets/index-DIEKZhp8.css",
         "coin-token.svg",
         "garden-cover.webp",
         "magnet.svg",
@@ -50,8 +50,8 @@
       "assets": [
         "",
         "assets/fredoka-latin-wght-normal-DM6njrJ3.woff2",
-        "assets/index-3YjQ_ZFc.js",
-        "assets/index-vQK-CoQb.css",
+        "assets/index-BQF9JhQZ.js",
+        "assets/index-DIEKZhp8.css",
         "coin-token.svg",
         "garden-cover.webp",
         "magnet.svg",
@@ -70,8 +70,8 @@
       "assets": [
         "",
         "assets/fredoka-latin-wght-normal-DM6njrJ3.woff2",
-        "assets/index-3YjQ_ZFc.js",
-        "assets/index-vQK-CoQb.css",
+        "assets/index-BQF9JhQZ.js",
+        "assets/index-DIEKZhp8.css",
         "coin-token.svg",
         "garden-cover.webp",
         "magnet.svg",

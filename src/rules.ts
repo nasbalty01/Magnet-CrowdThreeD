@@ -6,6 +6,7 @@ export interface Level {
   locks?: Partial<Record<number, number>>
   queue?: number[]
   cohort?: number
+  mystery?: boolean
 }
 
 interface Docked {

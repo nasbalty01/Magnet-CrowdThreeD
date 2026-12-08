@@ -15,6 +15,7 @@ interface Person {
   z: number
   scale: number
   front: boolean
+  mystery?: boolean
   pull?: { at: number; duration: number; slot: number }
 }
 
@@ -89,6 +90,7 @@ export class Garden {
   private contextLost = false
   private home = false
   private trail = new T.Color('#ffef9b')
+  private focusColor?: number
   reduced = false
   symbols = true
 
@@ -237,6 +239,12 @@ export class Garden {
     this.dirty = true
   }
 
+  setFocusColor(color?: number) {
+    if (this.focusColor === color) return
+    this.focusColor = color
+    this.dirty = true
+  }
+
   controls(choices: Choice[], slots: (HTMLElement | null)[]) {
     this.choices = choices
     this.slotLabels = slots
@@ -259,7 +267,7 @@ export class Garden {
     this.camera.bottom = -this.camera.top
     this.camera.near = .1
     this.camera.far = 100
-    const target = this.atlasMode ? 0 : aspect < .83 ? (this.height < 651 ? .73 : 1.55) : .93
+    const target = this.atlasMode ? 0 : aspect < .83 ? (this.height < 651 ? .73 : 1.55) : aspect >= 1.18 && this.height >= 600 ? .68 : .93
     this.dockZ = this.opening && aspect < 1.18 && this.height > 640 ? 3.54 : 3.24
     this.docks.forEach((pad, index) => pad.position.set(dockX(index),.01,this.dockZ))
     this.scenery.scale.x = aspect < .83 ? Math.min(1, view * aspect / 8.55) : this.opening ? Math.min(1.17, 1 + (aspect - .83) * .19) : 1
@@ -280,10 +288,11 @@ export class Garden {
     this.renderer.setSize(this.width, this.height, false)
     this.positionControls()
     if (this.atlasMode && this.atlas) {
-      this.atlas.layout(aspect < .9)
+      const compactLandscape = this.height < 520 && aspect >= 1.25
+      this.atlas.layout(aspect < .9, compactLandscape)
       this.atlasButtons.forEach((button,index)=>{
         const landmark=this.atlas!.islands[index].position
-        this.project(button,landmark.x,.15,landmark.z+(aspect<.9?.88:1.12))
+        this.project(button,landmark.x,.15,landmark.z+(aspect<.9?.88:compactLandscape?.86:1.12))
       })
     }
     this.dirty = true
@@ -306,7 +315,7 @@ export class Garden {
   }
 
   private trayDepth(index: number) {
-    return this.columns() === 6 ? 5 : (this.opening && this.height > 640 ? 5.75 : 4.53) + Math.floor(index / 3) * Math.max(1.39, 46 / (this.unit * .64))
+    return this.columns() === 6 ? 5 : (this.opening && this.height > 640 ? 5.75 : this.height > 640 ? 4.92 : 4.53) + Math.floor(index / 3) * Math.max(1.39, 46 / (this.unit * .64))
   }
 
   private positionControls() {
@@ -374,11 +383,14 @@ export class Garden {
       this.until = 0
     }
     let width = 6.42
+    const cohort = level.cohort ?? 1
     level.lanes.forEach((lane, column) => lane.forEach((color, index) => {
       const position = formationPoint(level, column, index)
       width = Math.max(width, (Math.abs(position.x) + position.scale * .28 + .22) * 2)
       if (index >= state.heads[column]) this.people.push({
-        lane: column, index, color, front: index === state.heads[column], ...position,
+        lane: column, index, color, front: index === state.heads[column],
+        mystery: Boolean(level.mystery && index - state.heads[column] >= cohort * 2),
+        ...position,
       })
     }))
     if (width !== this.crowdWidth) {
@@ -526,13 +538,16 @@ export class Garden {
       this.place(this.pieces[9], count, faceX + sin * .024 * s, faceY - .066 * s, faceZ + cos * .024 * s, .053 * s, (.039 + bend*.018) * s, 1, 0, 0, yaw)
       this.place(this.pieces[12], count, faceX - .146 * s * cos - sin*.02*s, faceY - .057 * s, faceZ + .146 * s * sin - cos*.02*s, .039 * s, .020 * s, .014 * s, 0, 0, yaw)
       this.place(this.pieces[13], count, faceX + .146 * s * cos - sin*.02*s, faceY - .057 * s, faceZ - .146 * s * sin - cos*.02*s, .039 * s, .020 * s, .014 * s, 0, 0, yaw)
+      const veiled = Boolean(person.mystery && age < 0)
       for (let part = 1; part < this.pieces.length; part++) {
-        this.pieces[part].setColorAt(count, eyeWhites.includes(part) ? shine : part === 12 || part === 13 ? blush[person.color] : part > 6 ? face : part === 1 ? palette[person.color] : shade[person.color])
+        this.pieces[part].setColorAt(count, eyeWhites.includes(part) ? shine : part === 12 || part === 13 ? (veiled ? mysteryBlush : blush[person.color]) : part > 6 ? face : part === 1 ? (veiled ? mysteryBody : palette[person.color]) : (veiled ? mysteryShade : shade[person.color]))
       }
-      if (this.symbols) this.place(this.marks[person.color], markers[person.color]++, x + sin * .149 * s, jump + .369 * s, z + cos * .149 * s, .060 * s, .060 * s, 1, 0, 0, yaw)
+      if (this.symbols && !veiled) this.place(this.marks[person.color], markers[person.color]++, x + sin * .149 * s, jump + .369 * s, z + cos * .149 * s, .060 * s, .060 * s, 1, 0, 0, yaw)
       if (person.front && age < 0 && ringCount < 10) {
-        this.place(this.rings, ringCount, x, .095, z, .365 * s, 1, .315 * s)
-        this.rings.setColorAt(ringCount++, shine)
+        const focused = this.focusColor === person.color
+        const ringScale = focused ? (.42 + (this.reduced ? 0 : Math.sin(now * .01) * .04)) * s : .365 * s
+        this.place(this.rings, ringCount, x, .095, z, ringScale, 1, ringScale * .86)
+        this.rings.setColorAt(ringCount++, focused ? dummyGold : shine)
       }
       if (age > .21 && age < .84 && particles < 32) {
         const previous = smooth(Math.max(0, age - .15))
@@ -659,6 +674,9 @@ export class Garden {
 }
 
 const dummyGold = new T.Color('#ffef9b')
+const mysteryBody = new T.Color('#7c8fa6')
+const mysteryShade = new T.Color('#5d6f86')
+const mysteryBlush = new T.Color('#a4b6cc')
 const blush = ['#ff9caa','#abd9fa','#ffe292','#e5b4ff'].map(color => new T.Color(color))
 
 

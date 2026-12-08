@@ -1,5 +1,5 @@
 {
-  "browser": "158.0.8127.37",
+  "browser": "158.0.8127.108",
   "forcedSoftwareRendering": false,
   "viewports": [
     {
@@ -89,15 +89,15 @@
     }
   ],
   "performance": {
-    "playableMs": 1817,
-    "transferBytes": 213610,
-    "rafFps": 47.1,
-    "maxFrameMs": 67,
-    "heapBytes": 16062176,
+    "playableMs": 1417,
+    "transferBytes": 214687,
+    "rafFps": 44.5,
+    "maxFrameMs": 50,
+    "heapBytes": 12748101,
     "activePull": {
-      "frames": 116,
-      "elapsedMs": 2328,
-      "maxFrameMs": 59,
+      "frames": 109,
+      "elapsedMs": 2323,
+      "maxFrameMs": 64,
       "before": "0 / 360",
       "after": "20 / 360"
     }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { move, outcome, rack, start } from '../src/rules.ts'
+import { isLocked, move, outcome, rack, start } from '../src/rules.ts'
 
 const url = process.env.MAGNET_TEST_URL ?? 'http://127.0.0.1:4190/'
 const path = process.env.MAGNET_BROWSER ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe'
@@ -204,7 +204,8 @@ try {
       heapBytes: memory?.usedJSHeapSize ?? null }
   })
   const crowd = data.at(-1)
-  const opening = [...rack(crowd, start(crowd))].sort((a, b) => move(crowd, start(crowd), b).pulls.length - move(crowd, start(crowd), a).pulls.length)[0]
+  const initialCrowd = start(crowd)
+  const opening = rack(crowd, initialCrowd).filter(id => !isLocked(crowd, initialCrowd, id)).sort((a, b) => move(crowd, initialCrowd, b).pulls.length - move(crowd, initialCrowd, a).pulls.length)[0]
   report.performance.activePull = await perf.evaluate(async id => {
     const ready = performance.now()
     const count = document.querySelector('#count').textContent

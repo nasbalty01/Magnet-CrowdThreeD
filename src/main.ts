@@ -186,7 +186,7 @@ function render() {
     const [color, capacity] = level.magnets[id]
     const hue = colors[color]
     return '<span class="incoming" aria-label="Upcoming ' + hue.name + ' ' + capacity + '" style="--paint:' + hue.hex + '">' + hue.symbol + ' ' + capacity + '</span>'
-  }).join('') + (extra ? '<span class="reserve-more" aria-label="' + extra + ' more magnets in reserve">+' + extra + '</span>' : '') : ''
+  }).join('') + (extra ? '<span class="reserve-more" aria-label="' + extra + ' more ' + (extra === 1 ? 'magnet' : 'magnets') + ' in reserve">+' + extra + '</span>' : '') : ''
   const first = level.id === 1 && !moves.length ? state.inventory[0] : undefined
   get('inventory').innerHTML = cards.map(id => {
     const [color, cap] = level.magnets[id]
@@ -194,14 +194,17 @@ function render() {
     const guide = id === hint || id === first
     const mega = cap >= 12 && level.id > 3
     const locked = isLocked(level, state, id)
-    const requirement = locked ? ', locked until ' + colors[level.magnets[level.locks![id]!][0]].name + ' clears' : ''
+    const keySpec = locked ? level.magnets[level.locks![id]!] : undefined
+    const keyHue = keySpec ? colors[keySpec[0]] : undefined
+    const requirement = keyHue && keySpec ? ', locked until ' + keyHue.name + ' ' + keySpec[1] + ' clears' : ''
     const queued = queuedMagnet === id
-    return '<button class="magnet-card' + (guide ? ' guide' : '') + (mega ? ' mega' : '') + (locked ? ' locked' : '') + (queued ? ' queued' : '') + '" type="button" style="--paint:' + c.hex + '" data-magnet="' + id + '" aria-label="' + c.name + (mega ? ' mega' : '') + ' magnet, capacity ' + cap + requirement + '"' + (outcome(level, state) !== 'playing' ? ' disabled' : busy && performance.now() < acceptingAt ? ' aria-disabled="true"' : '') + '>' + magnet(c.symbol) + '<span class="capacity"><i>' + (locked ? icon('lock') : c.symbol) + '</i>' + cap + '</span></button>'
+    const lockTag = keyHue && keySpec ? '<span class="lock-key" style="--key:' + keyHue.hex + '" aria-hidden="true">' + icon('lock') + keyHue.symbol + keySpec[1] + '</span>' : ''
+    return '<button class="magnet-card' + (guide ? ' guide' : '') + (mega ? ' mega' : '') + (locked ? ' locked' : '') + (queued ? ' queued' : '') + '" type="button" style="--paint:' + c.hex + '" data-magnet="' + id + '" aria-label="' + c.name + (mega ? ' mega' : '') + ' magnet, capacity ' + cap + requirement + '"' + (outcome(level, state) !== 'playing' ? ' disabled' : busy && performance.now() < acceptingAt ? ' aria-disabled="true"' : '') + '>' + magnet(c.symbol) + lockTag + '<span class="capacity"><i>' + (locked ? icon('lock') : c.symbol) + '</i>' + cap + '</span></button>'
   }).join('')
   const buttons = [...get('inventory').querySelectorAll<HTMLButtonElement>('.magnet-card')]
   garden?.controls(cards.map((id, i) => ({ id, color: level.magnets[id][0], button: buttons[i], guide: id === hint || id === first })), [...get('slots').querySelectorAll<HTMLElement>('.slot')])
   get<HTMLButtonElement>('undo').disabled = busy || !history.length || outcome(level, state) === 'win'
-  get('arena-status').textContent = busy ? 'Magnetic pull…' : first !== undefined ? 'Tap the glowing magnet' : hint !== undefined ? 'Try the highlighted magnet' : level.id === 3 && !moves.length ? 'Dock Sky, then try Rose' : ''
+  get('arena-status').textContent = busy ? 'Magnetic pull…' : first !== undefined ? 'Tap the glowing magnet' : hint !== undefined ? 'Try the highlighted magnet' : level.id === 3 && !moves.length ? 'Dock Sky, then try Rose' : level.mystery && !moves.length ? 'Mystery rows reveal as front lines clear' : ''
   get('objective-copy').textContent = 'Collected'
   get('lanes').textContent = 'Crowd lanes, from front to back. ' + level.lanes.map((lane, index) => 'Lane ' + (index + 1) + ': ' + (lane.slice(state.heads[index]).map(color => colors[color].name).join(', ') || 'empty') + '.').join(' ')
   renderChain()
@@ -273,7 +276,8 @@ function showOutcome() {
     const next = dailyKey ? action('daily', 'Daily Challenge', true) : nextTitle ? action('next', nextFormation(level.id + 1) + '<span>Next level<small>' + nextTitle + '</small></span>' + icon('arrow'), true) : action('levels', 'View garden levels', true)
     const trophy = '<div class="trophy-display"><span class="trophy-friend">' + buddy('#f86478', true) + '</span><img class="trophy-art" width="640" height="640" src="./victory-trophy.webp" alt=""><span class="trophy-friend">' + buddy('#44bafa', true) + '</span></div>'
     const stats = '<div class="victory-reward" id="reward-source"><img src="./coin-token.svg" alt=""><strong>' + (reward ? '+' + reward : size(level) + ' figures') + '</strong>' + (reward ? '<span>Coins</span>' : '<span>Replay</span>') + '</div>'
-    display('win', 'Level Complete', '<div class="confetti" aria-hidden="true">' + pieces + '</div>' + stats + (chain > 1 ? '<p class="victory-note">Chain reaction! ' + chain + ' magnets fired together.</p>' : '') + (opened ? '<p class="victory-note">' + opened.name + ' unlocked</p>' : '') + '<div class="victory-actions">' + next + action('restart', icon('undo') + '<span>Replay</span>') + '</div>', trophy)
+    const finaleNote = !dailyKey && level.id === levels.length ? '<p class="victory-note finale-note">Campaign Complete! All ' + size(level) + ' Grand Butterfly figures collected.</p>' : ''
+    display('win', 'Level Complete', '<div class="confetti" aria-hidden="true">' + pieces + '</div>' + stats + finaleNote + (chain > 1 ? '<p class="victory-note">Chain reaction! ' + chain + ' magnets fired together.</p>' : '') + (opened ? '<p class="victory-note">' + opened.name + ' unlocked</p>' : '') + '<div class="victory-actions">' + next + action('restart', icon('undo') + '<span>Replay</span>') + '</div>', trophy)
     wallet.classList.add('victory-wallet')
     sheet.append(wallet)
     if (reward) coinFlight.start(sheet, get('reward-source'), get('coins'), reward, saved.coins, app.classList.contains('reduced'), step => sound.play('coin', step))
@@ -475,9 +479,10 @@ function menu(next: string, district?: typeof districts[number]) {
     const items = cosmetics.map(item => {
       const owned = saved.owned?.includes(item.id)
       const equipped = item.id === saved.equipped
-      return '<article class="shop-item" style="--paint:' + item.color + '"><span class="spark-preview" aria-hidden="true">' + icon('spark') + '</span><strong>' + item.name + '</strong><button class="secondary" data-style="' + item.id + '"' + (equipped ? ' disabled' : '') + '>' + (equipped ? 'Equipped' : owned ? 'Equip' : '<img src="./coin-token.svg" alt="">' + item.cost + ' coins') + '</button></article>'
+      const unaffordable = !owned && saved.coins < item.cost
+      return '<article class="shop-item' + (unaffordable ? ' unaffordable' : '') + '" style="--paint:' + item.color + '"><span class="spark-preview" aria-hidden="true">' + icon('spark') + '</span><strong>' + item.name + '</strong><button class="secondary' + (unaffordable ? ' unaffordable' : '') + '" data-style="' + item.id + '"' + (equipped ? ' disabled' : '') + '>' + (equipped ? 'Equipped' : owned ? 'Equip' : '<img src="./coin-token.svg" alt="">' + item.cost + ' coins') + '</button></article>'
     }).join('')
-    display('shop', 'Spark shop', '<p class="shop-balance"><img src="./coin-token.svg" alt="">' + saved.coins + ' coins</p><div class="shop-list">' + items + '</div><div class="sheet-buttons">' + action('home', 'Back home', true) + '</div>')
+    display('shop', 'Spark shop', '<p class="shop-subtitle">Customize your magnetic flight trails and arrival bursts.</p><p class="shop-balance"><img src="./coin-token.svg" alt="">' + saved.coins + ' coins</p><div class="shop-list">' + items + '</div><div class="sheet-buttons">' + action('home', 'Back home', true) + '</div>')
   }
   if (next === 'help') display('help', 'How to play', '<div class="help-demo" style="--paint:#f35478"><figure>' + magnet('●') + '<figcaption>Tap a magnet</figcaption></figure>' + icon('arrow') + '<figure>' + buddy('#f15a78') + '<figcaption>Pull matching figures</figcaption></figure>' + icon('arrow') + '<figure>' + magnet('✦') + '<figcaption>Clear a slot</figcaption></figure></div><p>Front figures move first. Leave room for magnets waiting on a match.</p><div class="sheet-buttons">' + action('resume', 'Try it', true) + back + '</div>')
   if (next === 'settings') {
@@ -491,6 +496,18 @@ function menu(next: string, district?: typeof districts[number]) {
   if (next === 'confirm-restart') display(next, 'Restart this puzzle?', '<p>Your current moves will be cleared.</p><div class="sheet-buttons">' + action('pause', 'Keep playing', true) + action('restart', 'Restart') + '</div>')
   if (next === 'confirm-exit') display(next, 'Return home?', '<p>You can continue your active puzzle from the home screen.</p><div class="sheet-buttons">' + action('home', 'Return home', true) + back + '</div>')
 }
+
+const inventoryEl = get('inventory')
+const focusCard = (target: EventTarget | null) => {
+  const card = target instanceof HTMLElement ? target.closest<HTMLButtonElement>('[data-magnet]') : null
+  if (!card || busy || sheet.open) { garden?.setFocusColor(undefined); return }
+  const id = Number(card.dataset.magnet)
+  garden?.setFocusColor(isLocked(level, state, id) ? undefined : level.magnets[id]?.[0])
+}
+inventoryEl.addEventListener('pointerover', event => focusCard(event.target))
+inventoryEl.addEventListener('pointerout', event => { if (!inventoryEl.contains(event.relatedTarget as Node | null)) garden?.setFocusColor(undefined) })
+inventoryEl.addEventListener('focusin', event => focusCard(event.target))
+inventoryEl.addEventListener('focusout', event => { if (!inventoryEl.contains(event.relatedTarget as Node | null)) garden?.setFocusColor(undefined) })
 
 app.addEventListener('click', event => {
   const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button')
